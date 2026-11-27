@@ -1,0 +1,3648 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DoseMax Odonto · Calculadora 3D de Anestésicos Locais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3f5f6;
+      --surface: #ffffff;
+      --surface-soft: #f8fafb;
+      --surface-muted: #eef2f4;
+      --ink: #0f171a;
+      --ink-secondary: #435258;
+      --ink-muted: #6c7c82;
+      --border: #dfe5e8;
+      --border-strong: #c8d2d7;
+      --teal: #0f9f8f;
+      --teal-dark: #0b7d70;
+      --teal-soft: rgba(15, 159, 143, 0.11);
+      --teal-border: rgba(15, 159, 143, 0.28);
+      --amber: #b86e00;
+      --amber-soft: rgba(184, 110, 0, 0.11);
+      --amber-border: rgba(184, 110, 0, 0.28);
+      --red: #c8372d;
+      --red-soft: rgba(200, 55, 45, 0.11);
+      --red-border: rgba(200, 55, 45, 0.28);
+      --gray-pill: #607076;
+      --gray-soft: rgba(96, 112, 118, 0.12);
+      --shadow-card: 0 1px 2px rgba(15, 23, 26, 0.04), 0 12px 32px rgba(15, 23, 26, 0.04);
+      --shadow-stage: 0 2px 6px rgba(15, 23, 26, 0.04), 0 24px 56px rgba(15, 23, 26, 0.06);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 10px;
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.45;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-shell {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: appEnter 0.75s var(--ease-out) forwards;
+    }
+
+    @keyframes appEnter {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--teal);
+      box-shadow: 0 2px 8px rgba(15, 23, 26, 0.04);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin: 1px 0 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .session-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .session-badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+
+    .session-badge.is-demo .dot {
+      background: #3b82f6;
+    }
+
+    .btn-ghost {
+      appearance: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--teal-border);
+      color: var(--teal-dark);
+      background: #fcfeff;
+    }
+
+    /* Main Workspace Split */
+    .workspace {
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    /* Left Controls Card */
+    .controls-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .field-hint {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .num-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 118px;
+      flex-shrink: 0;
+    }
+
+    .num-wrap.wide {
+      width: 100%;
+    }
+
+    .num-input, .select-input {
+      width: 100%;
+      appearance: none;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 36px 9px 11px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .select-input {
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      padding: 9px 32px 9px 12px;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236c7c82' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 11px center;
+    }
+
+    .num-input:focus, .select-input:focus {
+      outline: none;
+      border-color: var(--teal);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--teal-soft);
+    }
+
+    .num-input.is-invalid {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px var(--red-soft);
+    }
+
+    .num-unit {
+      position: absolute;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    input[type="range"].range-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].range-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--teal);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 1px 5px rgba(15, 23, 26, 0.25);
+      transition: transform 0.14s ease;
+    }
+
+    input[type="range"].range-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+
+    input[type="range"].range-slider::-moz-range-thumb {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--teal);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 1px 5px rgba(15, 23, 26, 0.25);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      appearance: none;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip.text-chip {
+      font-family: var(--font-sans);
+      font-size: 12px;
+    }
+
+    .chip:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .chip.is-active {
+      background: var(--teal-soft);
+      border-color: var(--teal);
+      color: var(--teal-dark);
+    }
+
+    .chip.is-warn.is-active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .inline-custom-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .inline-custom-row .num-wrap {
+      width: 112px;
+    }
+
+    .inline-custom-row .num-input {
+      padding: 7px 34px 7px 10px;
+      font-size: 13px;
+    }
+
+    .micro-note {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    .micro-note strong {
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .config-toggle {
+      appearance: none;
+      width: 100%;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .config-toggle:hover {
+      border-color: var(--border-strong);
+      background: #f4f7f8;
+    }
+
+    .config-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      margin-top: 2px;
+    }
+
+    .config-panel.is-open {
+      display: flex;
+    }
+
+    .two-col-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mini-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mini-field label {
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .mini-field .num-wrap {
+      width: 100%;
+    }
+
+    .mini-field .num-input {
+      padding: 7px 44px 7px 9px;
+      font-size: 13px;
+    }
+
+    .override-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--amber);
+    }
+
+    .link-btn {
+      appearance: none;
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--teal-dark);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.14s ease;
+    }
+
+    .step-btn:hover {
+      border-color: var(--teal-border);
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+    }
+
+    /* Right 3D Stage */
+    .stage-card {
+      position: relative;
+      background: radial-gradient(ellipse at 52% 58%, #f1f4f6 0%, #e4eaee 62%, #d8e1e6 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-stage);
+      min-height: 610px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #canvas-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-host:active {
+      cursor: grabbing;
+    }
+
+    .stage-overlay-top {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 26px 28px 0;
+      pointer-events: none;
+      gap: 16px;
+    }
+
+    .hero-readout {
+      max-width: 460px;
+      pointer-events: none;
+    }
+
+    .hero-eyebrow {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .hero-value-line {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hero-number {
+      font-size: clamp(46px, 5vw, 68px);
+      font-weight: 300;
+      letter-spacing: -0.04em;
+      line-height: 0.98;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      transition: color 0.2s ease;
+    }
+
+    .hero-number.is-limite {
+      color: var(--red);
+    }
+
+    .hero-number.is-atencao {
+      color: var(--amber);
+    }
+
+    .hero-unit {
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--ink-secondary);
+      letter-spacing: -0.01em;
+    }
+
+    .hero-subline {
+      margin-top: 8px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hero-subline .mono-strong {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .hero-planned-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .hero-planned-pill .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+
+    .hero-planned-pill.is-limite .swatch {
+      background: var(--red);
+    }
+
+    .hero-planned-pill.is-atencao .swatch {
+      background: var(--amber);
+    }
+
+    .hero-distinction {
+      margin-top: 7px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Status Pill Top-Right */
+    .status-cluster {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      box-shadow: 0 4px 16px rgba(15, 23, 26, 0.05);
+      transition: all 0.2s ease;
+    }
+
+    .status-pill .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+
+    .status-pill.is-adequado {
+      border-color: var(--teal-border);
+      color: var(--teal-dark);
+    }
+    .status-pill.is-adequado .status-dot {
+      background: var(--teal);
+    }
+
+    .status-pill.is-atencao {
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+    .status-pill.is-atencao .status-dot {
+      background: var(--amber);
+    }
+
+    .status-pill.is-limite {
+      border-color: var(--red-border);
+      color: var(--red);
+      background: rgba(255, 246, 245, 0.94);
+    }
+    .status-pill.is-limite .status-dot {
+      background: var(--red);
+    }
+
+    .status-pill.is-insuficiente {
+      border-color: var(--border-strong);
+      color: var(--gray-pill);
+    }
+    .status-pill.is-insuficiente .status-dot {
+      background: var(--gray-pill);
+    }
+
+    .criterion-tag {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(6px);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(223, 229, 232, 0.8);
+    }
+
+    /* Bottom Overlay */
+    .stage-overlay-bottom {
+      position: relative;
+      z-index: 3;
+      margin-top: auto;
+      padding: 0 24px 20px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      pointer-events: none;
+    }
+
+    .context-guidance {
+      max-width: 560px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(223, 229, 232, 0.9);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+      pointer-events: auto;
+    }
+
+    .camera-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      pointer-events: auto;
+    }
+
+    .cam-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .cam-btn:hover {
+      color: var(--ink);
+      background: rgba(15, 23, 26, 0.05);
+    }
+
+    .cam-btn.is-active {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    /* 3D Hover Tooltip */
+    .scene-tooltip {
+      position: absolute;
+      z-index: 10;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -115%);
+      transition: opacity 0.14s ease;
+      background: rgba(15, 23, 26, 0.92);
+      color: #ffffff;
+      padding: 9px 12px;
+      border-radius: 11px;
+      font-size: 12px;
+      line-height: 1.4;
+      max-width: 260px;
+      box-shadow: 0 10px 28px rgba(15, 23, 26, 0.22);
+      backdrop-filter: blur(8px);
+    }
+
+    .scene-tooltip.is-visible {
+      opacity: 1;
+    }
+
+    .scene-tooltip-title {
+      font-weight: 600;
+      font-size: 12px;
+      margin-bottom: 2px;
+      color: #ffffff;
+    }
+
+    .scene-tooltip-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #b9e8e2;
+    }
+
+    .scene-tooltip-sub {
+      font-size: 11px;
+      color: #cbd5d8;
+      margin-top: 2px;
+    }
+
+    .stage-legend {
+      position: absolute;
+      right: 24px;
+      bottom: 66px;
+      z-index: 3;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--ink-muted);
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(6px);
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(223, 229, 232, 0.8);
+      pointer-events: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .webgl-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+      color: var(--ink-secondary);
+      font-size: 14px;
+      z-index: 2;
+    }
+
+    .webgl-fallback.is-visible {
+      display: flex;
+    }
+
+    /* Below-fold Results & Transparent Math */
+    .alert-banner {
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+      margin-top: 18px;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .alert-banner.is-visible {
+      display: flex;
+    }
+
+    .alert-banner.is-limite {
+      background: #fff6f5;
+      border-color: var(--red-border);
+      color: #7c1f19;
+    }
+
+    .alert-banner.is-atencao {
+      background: #fffaf2;
+      border-color: var(--amber-border);
+      color: #7a4900;
+    }
+
+    .alert-banner.is-insuficiente {
+      background: #f5f7f8;
+      border-color: var(--border-strong);
+      color: var(--ink-secondary);
+    }
+
+    .alert-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .metric-card.is-highlighted {
+      border-color: var(--teal-border);
+      background: #fcfffe;
+    }
+
+    .metric-card.is-warn {
+      border-color: var(--amber-border);
+      background: #fffdf9;
+    }
+
+    .metric-card.is-danger {
+      border-color: var(--red-border);
+      background: #fff8f7;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: -0.01em;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 23px;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+
+    .metric-sub {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+    }
+
+    /* Transparent Math & Clinical Safety */
+    .details-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .detail-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .detail-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .detail-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .math-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .math-row {
+      display: grid;
+      grid-template-columns: 185px minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: baseline;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--surface-soft);
+      border: 1px solid transparent;
+      font-size: 12px;
+    }
+
+    .math-row.is-governing {
+      border-color: var(--teal-border);
+      background: rgba(15, 159, 143, 0.05);
+    }
+
+    .math-row.is-governing.is-vc {
+      border-color: var(--amber-border);
+      background: rgba(184, 110, 0, 0.05);
+    }
+
+    .math-row.is-governing.is-danger {
+      border-color: var(--red-border);
+      background: rgba(200, 55, 45, 0.05);
+    }
+
+    .math-name {
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .math-formula {
+      font-family: var(--font-mono);
+      font-size: 11.8px;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .math-result {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .safety-list {
+      margin: 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+    }
+
+    .safety-list strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Footer */
+    .clinical-footer {
+      margin-top: 20px;
+      padding: 14px 4px 0;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    .clinical-footer p {
+      margin: 0;
+      max-width: 960px;
+    }
+
+    /* Responsive: Tablet & Compact Laptop */
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 340px minmax(0, 1fr);
+      }
+      .results-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .details-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 920px) {
+      .app-shell {
+        padding: 16px 16px 28px;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .stage-card {
+        order: -1;
+        min-height: 500px;
+      }
+      .math-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .results-grid {
+        grid-template-columns: 1fr;
+      }
+      .stage-overlay-top {
+        flex-direction: column;
+        padding: 18px 18px 0;
+      }
+      .status-cluster {
+        align-items: flex-start;
+      }
+      .stage-overlay-bottom {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0 16px 16px;
+      }
+      .stage-legend {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 2l4 4" />
+            <path d="M17 7l3-3" />
+            <path d="M19 9L8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5" />
+            <path d="M9 11l4 4" />
+            <path d="M5 19l-3 3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Calculadora de Anestésicos Locais</h1>
+          <p class="brand-sub">Apoio à decisão clínica em odontologia · Cálculos em memória, sem registro de paciente</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="session-badge" class="session-badge is-demo">
+          <span class="dot"></span>
+          <span id="session-badge-text">Exemplo fictício — edite os parâmetros</span>
+        </span>
+        <button id="btn-reset-demo" class="btn-ghost" type="button">Restaurar exemplo</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left Control Panel -->
+      <section class="controls-card" aria-label="Parâmetros clínicos">
+        <!-- Weight -->
+        <div class="control-group">
+          <div class="field-header">
+            <label class="field-label" for="input-weight">Peso corporal do paciente</label>
+            <span class="field-hint">Obrigatório (kg)</span>
+          </div>
+          <div class="input-row">
+            <div class="num-wrap">
+              <input id="input-weight" class="num-input" type="number" min="0" max="250" step="0.5" value="68" inputmode="decimal" />
+              <span class="num-unit">kg</span>
+            </div>
+            <input id="slider-weight" class="range-slider" type="range" min="10" max="140" step="1" value="68" aria-label="Controle deslizante de peso" />
+          </div>
+        </div>
+
+        <div class="control-divider"></div>
+
+        <!-- Anesthetic & Concentration -->
+        <div class="control-group">
+          <div class="field-header">
+            <label class="field-label" for="select-anesthetic">Anestésico local</label>
+            <span class="field-hint">Referência configurável</span>
+          </div>
+          <select id="select-anesthetic" class="select-input">
+            <option value="lidocaina">Lidocaína (ref. 4,4 mg/kg · teto 300 mg)</option>
+            <option value="articaina">Articaína (ref. 7,0 mg/kg · teto 500 mg)</option>
+            <option value="mepivacaina">Mepivacaína (ref. 4,4 mg/kg · teto 300 mg)</option>
+            <option value="prilocaina">Prilocaína (ref. 6,0 mg/kg · teto 400 mg)</option>
+            <option value="bupivacaina">Bupivacaína (ref. 1,3 mg/kg · teto 90 mg)</option>
+            <option value="personalizado">Personalizado (definir limites)</option>
+          </select>
+
+          <div class="field-header" style="margin-top:4px;">
+            <span class="field-label">Concentração</span>
+            <span id="conc-mgml-hint" class="field-hint mono">20,0 mg/mL</span>
+          </div>
+          <div class="chip-row" id="conc-chips">
+            <button type="button" class="chip" data-conc="0.5">0,5%</button>
+            <button type="button" class="chip" data-conc="1">1%</button>
+            <button type="button" class="chip is-active" data-conc="2">2%</button>
+            <button type="button" class="chip" data-conc="3">3%</button>
+            <button type="button" class="chip" data-conc="4">4%</button>
+          </div>
+          <div class="inline-custom-row">
+            <div class="num-wrap">
+              <input id="input-conc" class="num-input" type="number" min="0.1" max="10" step="0.1" value="2" inputmode="decimal" />
+              <span class="num-unit">%</span>
+            </div>
+            <span class="field-hint">Valor exato (%) · 1% = 10 mg/mL</span>
+          </div>
+
+          <button id="toggle-ref-config" class="config-toggle" type="button" aria-expanded="false">
+            <span>Referências configuráveis (mg/kg e teto)</span>
+            <span id="ref-summary-chip" class="mono">4,4 · 300</span>
+          </button>
+          <div id="ref-config-panel" class="config-panel">
+            <div class="two-col-inputs">
+              <div class="mini-field">
+                <label for="input-ref-mgkg">Dose máx. (mg/kg)</label>
+                <div class="num-wrap">
+                  <input id="input-ref-mgkg" class="num-input" type="number" min="0.1" max="30" step="0.1" value="4.4" inputmode="decimal" />
+                  <span class="num-unit">mg/kg</span>
+                </div>
+              </div>
+              <div class="mini-field">
+                <label for="input-ref-abs">Limite absoluto (mg)</label>
+                <div class="num-wrap">
+                  <input id="input-ref-abs" class="num-input" type="number" min="1" max="2000" step="5" value="300" inputmode="decimal" />
+                  <span class="num-unit">mg</span>
+                </div>
+              </div>
+            </div>
+            <div id="ref-override-bar" class="override-bar" style="display:none;">
+              <span>Referência editada manualmente</span>
+              <button id="btn-restore-ref" class="link-btn" type="button">Restaurar padrão</button>
+            </div>
+            <p class="micro-note">Referências iniciais não são universais; confirme na bula do fabricante, protocolo local e literatura.</p>
+          </div>
+        </div>
+
+        <div class="control-divider"></div>
+
+        <!-- Cartridge Volume -->
+        <div class="control-group">
+          <div class="field-header">
+            <span class="field-label">Volume do tubete</span>
+            <span id="vol-length-hint" class="field-hint mono">64,0 mm</span>
+          </div>
+          <div class="chip-row" id="vol-chips">
+            <button type="button" class="chip" data-vol="1.7">1,7 mL</button>
+            <button type="button" class="chip is-active" data-vol="1.8">1,8 mL</button>
+            <button type="button" class="chip" data-vol="2.0">2,0 mL</button>
+            <button type="button" class="chip" data-vol="2.2">2,2 mL</button>
+          </div>
+          <div class="inline-custom-row">
+            <div class="num-wrap">
+              <input id="input-volume" class="num-input" type="number" min="0.5" max="5" step="0.1" value="1.8" inputmode="decimal" />
+              <span class="num-unit">mL</span>
+            </div>
+            <span class="field-hint">Verifique o volume impresso no tubete</span>
+          </div>
+        </div>
+
+        <div class="control-divider"></div>
+
+        <!-- Vasoconstrictor -->
+        <div class="control-group">
+          <div class="field-header">
+            <label class="field-label" for="select-vc">Vasoconstritor</label>
+            <span id="vc-per-cartridge-hint" class="field-hint mono">18,0 µg/tubete</span>
+          </div>
+          <select id="select-vc" class="select-input">
+            <option value="epinefrina">Epinefrina</option>
+            <option value="felipressina">Felipressina (UI/mL)</option>
+            <option value="levonordefrina">Levonordefrina</option>
+            <option value="nenhum">Sem vasoconstritor</option>
+            <option value="personalizado">Personalizado</option>
+          </select>
+
+          <div id="vc-details-wrap">
+            <!-- Dilution for ratio vasoconstrictors -->
+            <div id="vc-ratio-wrap" class="control-group" style="gap:6px;">
+              <div class="chip-row" id="vc-ratio-chips">
+                <button type="button" class="chip" data-ratio="50000">1:50.000</button>
+                <button type="button" class="chip is-active" data-ratio="100000">1:100.000</button>
+                <button type="button" class="chip" data-ratio="200000">1:200.000</button>
+              </div>
+              <div class="inline-custom-row">
+                <span class="field-hint mono">1 :</span>
+                <div class="num-wrap">
+                  <input id="input-vc-ratio" class="num-input" type="number" min="1000" max="1000000" step="1000" value="100000" inputmode="numeric" style="padding-right:10px;" />
+                </div>
+                <span id="vc-conc-unit-hint" class="field-hint mono">10,0 µg/mL</span>
+              </div>
+            </div>
+
+            <!-- Felipressina UI/mL -->
+            <div id="vc-ui-wrap" class="inline-custom-row" style="display:none; margin-top:4px;">
+              <div class="num-wrap" style="width:130px;">
+                <input id="input-vc-ui" class="num-input" type="number" min="0.001" max="1" step="0.01" value="0.03" inputmode="decimal" style="padding-right:48px;" />
+                <span class="num-unit">UI/mL</span>
+              </div>
+              <span class="field-hint">Padrão comum: 0,03 UI/mL</span>
+            </div>
+
+            <!-- VC Limit Profile -->
+            <div class="field-header" style="margin-top:8px;">
+              <span class="field-label" style="font-size:12px;">Limite de referência do vasoconstritor</span>
+            </div>
+            <div class="chip-row" id="vc-profile-chips">
+              <button type="button" class="chip text-chip is-active" data-profile="padrao">Padrão</button>
+              <button type="button" class="chip text-chip is-warn" data-profile="cardiovascular">Restrição CV (0,04 mg)</button>
+              <button type="button" class="chip text-chip" data-profile="personalizado">Personalizado</button>
+            </div>
+            <div class="inline-custom-row" style="margin-top:6px;">
+              <div class="num-wrap" style="width:136px;">
+                <input id="input-vc-limit" class="num-input" type="number" min="0.001" max="10" step="0.01" value="0.20" inputmode="decimal" style="padding-right:42px;" />
+                <span id="vc-limit-unit" class="num-unit">mg</span>
+              </div>
+              <span id="vc-limit-ug-hint" class="field-hint mono">(= 200 µg)</span>
+            </div>
+            <p class="micro-note" style="margin-top:4px;">Pacientes cardiopatas não compartilham um único limite universal; avalie condição clínica, gravidade e interações.</p>
+          </div>
+        </div>
+
+        <div class="control-divider"></div>
+
+        <!-- Planned Dose & Additive Toxicity -->
+        <div class="control-group">
+          <div class="field-header">
+            <label class="field-label" for="input-planned">Tubetes planejados na sessão</label>
+            <span class="field-hint">Simulação visual</span>
+          </div>
+          <div class="input-row">
+            <div class="stepper">
+              <button id="btn-plan-minus" class="step-btn" type="button" aria-label="Reduzir tubetes planejados">−</button>
+              <div class="num-wrap" style="width:94px;">
+                <input id="input-planned" class="num-input" type="number" min="0" max="30" step="0.5" value="2" inputmode="decimal" style="padding-right:30px;" />
+                <span class="num-unit">tub</span>
+              </div>
+              <button id="btn-plan-plus" class="step-btn" type="button" aria-label="Aumentar tubetes planejados">+</button>
+            </div>
+            <input id="slider-planned" class="range-slider" type="range" min="0" max="16" step="0.5" value="2" aria-label="Controle de tubetes planejados" />
+          </div>
+          <p class="micro-note">Utilize sempre a <strong>menor dose eficaz</strong>. O limite máximo calculado não é dose recomendada.</p>
+
+          <button id="toggle-additive" class="config-toggle" type="button" aria-expanded="false">
+            <span>2º anestésico na sessão (efeito aditivo)</span>
+            <span id="additive-status-chip" class="mono">Inativo</span>
+          </button>
+          <div id="additive-panel" class="config-panel">
+            <label style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:500; cursor:pointer;">
+              <input id="check-additive" type="checkbox" style="accent-color:var(--teal); width:15px; height:15px;" />
+              Considerar dose prévia de outro anestésico local
+            </label>
+            <div class="two-col-inputs">
+              <div class="mini-field">
+                <label for="input-add-dose">Dose já administrada (mg)</label>
+                <div class="num-wrap">
+                  <input id="input-add-dose" class="num-input" type="number" min="0" max="1000" step="5" value="72" inputmode="decimal" />
+                  <span class="num-unit">mg</span>
+                </div>
+              </div>
+              <div class="mini-field">
+                <label for="input-add-dmr">DMR do 2º anestésico (mg)</label>
+                <div class="num-wrap">
+                  <input id="input-add-dmr" class="num-input" type="number" min="1" max="1000" step="5" value="300" inputmode="decimal" />
+                  <span class="num-unit">mg</span>
+                </div>
+              </div>
+            </div>
+            <p class="micro-note">A toxicidade sistêmica entre anestésicos locais é aditiva: subtrai-se a fração já consumida da DMR disponível.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right 3D Studio Viewport -->
+      <section class="stage-card" aria-label="Visualização 3D proporcional dos tubetes e seringa carpule">
+        <div id="canvas-host"></div>
+        <div id="webgl-fallback" class="webgl-fallback">
+          <div>
+            <strong>Visualização 3D indisponível neste dispositivo</strong><br />
+            Os cálculos clínicos, limites e fórmulas abaixo continuam operando normalmente em tempo real.
+          </div>
+        </div>
+
+        <div class="stage-overlay-top">
+          <div class="hero-readout">
+            <div class="hero-eyebrow">Máximo teórico calculado (sem arredondar para cima)</div>
+            <div class="hero-value-line">
+              <span id="hero-tubetes" class="hero-number">8,3</span>
+              <span class="hero-unit">tubetes</span>
+            </div>
+            <div class="hero-subline">
+              <span id="hero-inteiros" class="mono-strong">8 tubetes inteiros</span>
+              <span>·</span>
+              <span id="hero-mg-cap" class="mono">288,0 mg no teto inteiro</span>
+            </div>
+            <div id="hero-planned-pill" class="hero-planned-pill">
+              <span class="swatch"></span>
+              <span id="hero-planned-text">Planejado: 2,0 tubetes · 72,0 mg · 24% do limite</span>
+            </div>
+            <div class="hero-distinction">Limite máximo teórico ≠ dose recomendada para administração (use a menor dose eficaz).</div>
+          </div>
+
+          <div class="status-cluster">
+            <div id="status-pill" class="status-pill is-adequado">
+              <span class="status-dot"></span>
+              <span id="status-text">Adequado</span>
+            </div>
+            <div id="criterion-tag" class="criterion-tag">Critério limitante: Anestésico (peso)</div>
+          </div>
+        </div>
+
+        <div class="stage-legend" aria-hidden="true">
+          <span class="legend-item"><span class="legend-dot" style="background:#0f9f8f;"></span>Planejado</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#94a8ae;"></span>Disponível</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#b86e00;"></span>Bloqueio VC</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#c8372d;"></span>Excedido</span>
+        </div>
+
+        <div class="stage-overlay-bottom">
+          <div id="context-guidance" class="context-guidance">
+            Dose planejada de 2,0 tubetes está bem abaixo do teto calculado de 8,3 tubetes para 68 kg; utilize sempre o menor volume eficaz.
+          </div>
+          <div class="camera-controls" role="group" aria-label="Câmera 3D">
+            <button type="button" class="cam-btn is-active" data-cam="geral">Geral</button>
+            <button type="button" class="cam-btn" data-cam="tubete">Tubete</button>
+            <button type="button" class="cam-btn" data-cam="carpule">Carpule</button>
+            <button type="button" class="cam-btn" data-cam="reset">Resetar</button>
+          </div>
+        </div>
+
+        <div id="scene-tooltip" class="scene-tooltip" role="tooltip">
+          <div id="tooltip-title" class="scene-tooltip-title"></div>
+          <div id="tooltip-meta" class="scene-tooltip-meta"></div>
+          <div id="tooltip-sub" class="scene-tooltip-sub"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Dynamic Clinical Alert Banner -->
+    <div id="alert-banner" class="alert-banner" role="alert">
+      <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <div>
+        <strong id="alert-title">Atenção clínica:</strong>
+        <span id="alert-body"></span>
+      </div>
+    </div>
+
+    <!-- 4 Separate Output Cards -->
+    <section class="results-grid" aria-label="Resultados clínicos separados">
+      <article id="card-dmr" class="metric-card">
+        <span class="metric-label">1. Dose máxima recomendada (DMR)</span>
+        <span id="res-dmr" class="metric-value">299,2 mg</span>
+        <span id="res-dmr-sub" class="metric-sub">Peso: 299,2 mg vs. teto 300 mg · VC: 0,20 mg (200 µg)</span>
+      </article>
+
+      <article id="card-per-cartridge" class="metric-card">
+        <span class="metric-label">2. Conteúdo por tubete</span>
+        <span id="res-per-cart" class="metric-value">36,0 mg</span>
+        <span id="res-per-cart-sub" class="metric-sub">Lidocaína 2% em 1,8 mL · Epinefrina: 18,0 µg/tubete</span>
+      </article>
+
+      <article id="card-max-tubes" class="metric-card is-highlighted">
+        <span class="metric-label">3. Máximo teórico de tubetes</span>
+        <span id="res-max-tubes" class="metric-value">8,3 tubetes</span>
+        <span id="res-max-tubes-sub" class="metric-sub">8 tubetes inteiros · Anest: 8,3 · VC: 11,1</span>
+      </article>
+
+      <article id="card-total-dose" class="metric-card">
+        <span class="metric-label">4. Dose total correspondente</span>
+        <span id="res-total-dose" class="metric-value">288,0 mg</span>
+        <span id="res-total-dose-sub" class="metric-sub">Para 8 tubetes inteiros · Planejado: 72,0 mg (36,0 µg VC)</span>
+      </article>
+    </section>
+
+    <!-- Transparent Calculations & Safety Considerations -->
+    <section class="details-grid" aria-label="Memória de cálculo e considerações clínicas">
+      <div class="detail-card">
+        <div class="detail-header">
+          <h2 class="detail-title">Transparência dos cálculos (fórmulas e limites aplicados)</h2>
+          <span class="detail-badge">Truncamento sem arredondamento para cima</span>
+        </div>
+        <div id="math-list" class="math-list"></div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header">
+          <h2 class="detail-title">Segurança e avaliação individual</h2>
+          <span class="detail-badge">Boas práticas</span>
+        </div>
+        <ul class="safety-list">
+          <li><strong>Menor dose eficaz:</strong> o limite máximo calculado indica teto de segurança teórica, nunca a dose recomendada para o procedimento.</li>
+          <li><strong>Referências configuráveis:</strong> confirme valores de mg/kg, teto absoluto e limites de vasoconstritor na bula do produto e protocolo local.</li>
+          <li><strong>Condições sistêmicas e fármacos:</strong> avalie cardiopatias, arritmias, hipertireoidismo, disfunção hepática/renal, gestação e interações (ex.: betabloqueadores não seletivos, ADT, IMAO).</li>
+          <li><strong>Múltiplos anestésicos:</strong> a toxicidade sistêmica de anestésicos locais é aditiva; ative o módulo de 2º anestésico quando combinar sais.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="clinical-footer">
+      <p>
+        <strong>Aviso clínico:</strong> Esta ferramenta destina-se exclusivamente ao apoio à decisão clínica e demonstração educativa. Os limites exibidos são referências configuráveis e não substituem a bula do medicamento, protocolos institucionais ou o julgamento clínico do cirurgião-dentista mediante avaliação individual do paciente.
+      </p>
+      <span class="mono">Estado 100% em memória · Sem armazenamento local</span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONFIGURABLE CLINICAL REFERENCES & INITIAL FICTITIOUS EXAMPLE
+      // =========================================================================
+      const ANESTHETIC_PRESETS = {
+        lidocaina: {
+          name: 'Lidocaína',
+          defaultConc: 2,
+          mgPerKg: 4.4,
+          absMaxMg: 300,
+          bandColor: 0xc94a4a,
+          note: 'Ref. inicial: 4,4 mg/kg · teto 300 mg'
+        },
+        articaina: {
+          name: 'Articaína',
+          defaultConc: 4,
+          mgPerKg: 7.0,
+          absMaxMg: 500,
+          bandColor: 0xc99738,
+          note: 'Ref. inicial: 7,0 mg/kg · teto 500 mg'
+        },
+        mepivacaina: {
+          name: 'Mepivacaína',
+          defaultConc: 2,
+          mgPerKg: 4.4,
+          absMaxMg: 300,
+          bandColor: 0x8f6a4a,
+          note: 'Ref. inicial: 4,4 mg/kg · teto 300 mg'
+        },
+        prilocaina: {
+          name: 'Prilocaína',
+          defaultConc: 3,
+          mgPerKg: 6.0,
+          absMaxMg: 400,
+          bandColor: 0xc7a92c,
+          note: 'Ref. inicial: 6,0 mg/kg · teto 400 mg'
+        },
+        bupivacaina: {
+          name: 'Bupivacaína',
+          defaultConc: 0.5,
+          mgPerKg: 1.3,
+          absMaxMg: 90,
+          bandColor: 0x3b78a8,
+          note: 'Ref. inicial: 1,3 mg/kg · teto 90 mg'
+        },
+        personalizado: {
+          name: 'Personalizado',
+          defaultConc: 2,
+          mgPerKg: 4.4,
+          absMaxMg: 300,
+          bandColor: 0x0f9f8f,
+          note: 'Referência definida pelo profissional'
+        }
+      };
+
+      const VC_PRESETS = {
+        epinefrina: {
+          name: 'Epinefrina',
+          mode: 'ratio',
+          defaultRatio: 100000,
+          standardLimit: 0.20, // mg (200 µg)
+          cvLimit: 0.04,       // mg (40 µg)
+          unit: 'mg'
+        },
+        felipressina: {
+          name: 'Felipressina',
+          mode: 'ui',
+          defaultUiPerMl: 0.03,
+          standardLimit: 0.54, // UI (referência configurável)
+          cvLimit: 0.27,       // UI (referência conservadora configurável)
+          unit: 'UI'
+        },
+        levonordefrina: {
+          name: 'Levonordefrina',
+          mode: 'ratio',
+          defaultRatio: 20000,
+          standardLimit: 1.00, // mg
+          cvLimit: 0.20,       // mg
+          unit: 'mg'
+        },
+        nenhum: {
+          name: 'Sem vasoconstritor',
+          mode: 'none',
+          standardLimit: null,
+          cvLimit: null,
+          unit: ''
+        },
+        personalizado: {
+          name: 'VC Personalizado',
+          mode: 'ratio',
+          defaultRatio: 100000,
+          standardLimit: 0.20,
+          cvLimit: 0.04,
+          unit: 'mg'
+        }
+      };
+
+      function createInitialState() {
+        return {
+          isDemo: true,
+          weightKg: 68,
+          anestheticKey: 'lidocaina',
+          concPct: 2,
+          refMgKg: 4.4,
+          absMaxMg: 300,
+          refOverridden: false,
+          volumeMl: 1.8,
+          vcKey: 'epinefrina',
+          vcRatio: 100000,
+          vcUiPerMl: 0.03,
+          vcProfile: 'padrao', // 'padrao' | 'cardiovascular' | 'personalizado'
+          vcLimit: 0.20,
+          plannedCartridges: 2.0,
+          additiveEnabled: false,
+          additiveDoseMg: 72,
+          additiveDmrMg: 300
+        };
+      }
+
+      let state = createInitialState();
+
+      // =========================================================================
+      // 2. PURE CLINICAL CALCULATION ENGINE (IEEE-754 SAFE, NEVER ROUNDS UP)
+      // =========================================================================
+      function floorInt(val) {
+        if (!Number.isFinite(val) || val <= 0) return 0;
+        return Math.max(0, Math.floor(val + 1e-9));
+      }
+
+      function floor1(val) {
+        if (!Number.isFinite(val) || val <= 0) return 0;
+        return Math.max(0, Math.floor((val + 1e-9) * 10) / 10);
+      }
+
+      function fmtNum(val, decimals = 1) {
+        if (!Number.isFinite(val)) return '—';
+        return val.toLocaleString('pt-BR', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      function fmtInt(val) {
+        if (!Number.isFinite(val)) return '—';
+        return Math.round(val).toLocaleString('pt-BR');
+      }
+
+      function calculateClinicalDose(s) {
+        const anestPreset = ANESTHETIC_PRESETS[s.anestheticKey] || ANESTHETIC_PRESETS.personalizado;
+        const vcPreset = VC_PRESETS[s.vcKey] || VC_PRESETS.nenhum;
+
+        const missing = [];
+        if (!(s.weightKg > 0)) missing.push('peso corporal (kg)');
+        if (!(s.concPct > 0)) missing.push('concentração (%)');
+        if (!(s.volumeMl > 0)) missing.push('volume do tubete (mL)');
+        if (!(s.refMgKg > 0)) missing.push('dose de referência (mg/kg)');
+        if (!(s.absMaxMg > 0)) missing.push('limite absoluto (mg)');
+
+        if (vcPreset.mode === 'ratio') {
+          if (!(s.vcRatio > 0)) missing.push('diluição do vasoconstritor');
+          if (!(s.vcLimit > 0)) missing.push('limite máximo do vasoconstritor');
+        } else if (vcPreset.mode === 'ui') {
+          if (!(s.vcUiPerMl > 0)) missing.push('concentração de felipressina (UI/mL)');
+          if (!(s.vcLimit > 0)) missing.push('limite máximo do vasoconstritor');
+        }
+
+        if (s.additiveEnabled) {
+          if (!(s.additiveDoseMg >= 0) || !(s.additiveDmrMg > 0)) {
+            missing.push('dados do 2º anestésico (dose e DMR)');
+          }
+        }
+
+        const planned = Number.isFinite(s.plannedCartridges) && s.plannedCartridges >= 0 ? s.plannedCartridges : 0;
+
+        if (missing.length > 0) {
+          return {
+            valid: false,
+            missing,
+            anestPreset,
+            vcPreset,
+            planned,
+            status: 'insuficiente',
+            statusLabel: 'Dados insuficientes',
+            criterionText: 'Aguardando preenchimento completo',
+            guidanceText: `Informe ${missing.join(', ')} para calcular os limites sem suposições clínicas.`,
+            alert: {
+              level: 'insuficiente',
+              title: 'Dados insuficientes para cálculo seguro:',
+              body: `Preencha ${missing.join(', ')}. A calculadora não presume valores clínicos ausentes.`
+            }
+          };
+        }
+
+        // Anesthetic per mL & per cartridge
+        const anestMgPerMl = s.concPct * 10;
+        const anestPerCartridgeMg = anestMgPerMl * s.volumeMl;
+
+        // Anesthetic DMR
+        const weightBasedDmrMg = s.weightKg * s.refMgKg;
+        const dmrBaseMg = Math.min(weightBasedDmrMg, s.absMaxMg);
+        const absCeilingGoverned = weightBasedDmrMg > s.absMaxMg + 1e-9;
+
+        // Additive toxicity adjustment
+        let additiveUsedFraction = 0;
+        let additiveRemainingFraction = 1;
+        let dmrEffectiveMg = dmrBaseMg;
+        if (s.additiveEnabled) {
+          additiveUsedFraction = s.additiveDoseMg / s.additiveDmrMg;
+          additiveRemainingFraction = Math.max(0, 1 - additiveUsedFraction);
+          dmrEffectiveMg = dmrBaseMg * additiveRemainingFraction;
+        }
+
+        const tubesAnestExact = dmrEffectiveMg / anestPerCartridgeMg;
+        const tubesAnestFloor1 = floor1(tubesAnestExact);
+        const tubesAnestInt = floorInt(tubesAnestExact);
+
+        // Vasoconstrictor calculation
+        let hasVc = vcPreset.mode !== 'none';
+        let vcConcPerMl = 0; // mg/mL or UI/mL
+        let vcPerCartridge = 0; // mg or UI
+        let vcLimit = hasVc ? s.vcLimit : Infinity;
+        let tubesVcExact = Infinity;
+        let tubesVcFloor1 = Infinity;
+        let tubesVcInt = Infinity;
+
+        if (vcPreset.mode === 'ratio') {
+          vcConcPerMl = 1000 / s.vcRatio; // mg/mL (since 1:1.000 = 1 mg/mL)
+          vcPerCartridge = vcConcPerMl * s.volumeMl;
+          tubesVcExact = vcLimit / vcPerCartridge;
+          tubesVcFloor1 = floor1(tubesVcExact);
+          tubesVcInt = floorInt(tubesVcExact);
+        } else if (vcPreset.mode === 'ui') {
+          vcConcPerMl = s.vcUiPerMl;
+          vcPerCartridge = vcConcPerMl * s.volumeMl;
+          tubesVcExact = vcLimit / vcPerCartridge;
+          tubesVcFloor1 = floor1(tubesVcExact);
+          tubesVcInt = floorInt(tubesVcExact);
+        }
+
+        // Apply most restrictive criterion
+        const vcGoverns = hasVc && (tubesVcExact < tubesAnestExact - 1e-9);
+        const maxTubesExact = vcGoverns ? tubesVcExact : tubesAnestExact;
+        const maxTubesFloor1 = floor1(maxTubesExact);
+        const maxTubesInt = floorInt(maxTubesExact);
+
+        // Corresponding doses
+        const maxIntAnestMg = maxTubesInt * anestPerCartridgeMg;
+        const maxIntVc = hasVc ? maxTubesInt * vcPerCartridge : 0;
+        const plannedAnestMg = planned * anestPerCartridgeMg;
+        const plannedVc = hasVc ? planned * vcPerCartridge : 0;
+        const plannedPctOfLimit = maxTubesExact > 0 ? (planned / maxTubesExact) * 100 : (planned > 0 ? 100 : 0);
+
+        // Governing criterion text
+        let governingKey = 'anest_peso';
+        let criterionText = 'Critério limitante: Anestésico (mg/kg)';
+        if (s.additiveEnabled && additiveRemainingFraction <= 0) {
+          governingKey = 'aditivo';
+          criterionText = 'Critério limitante: Toxicidade aditiva (100% da DMR consumida)';
+        } else if (vcGoverns) {
+          governingKey = 'vasoconstritor';
+          criterionText = s.vcProfile === 'cardiovascular'
+            ? `Critério limitante: Vasoconstritor (restrição CV · ${fmtNum(vcLimit, 2)} ${vcPreset.unit})`
+            : `Critério limitante: Vasoconstritor (${vcPreset.name})`;
+        } else if (absCeilingGoverned) {
+          governingKey = 'anest_teto';
+          criterionText = `Critério limitante: Teto absoluto (${fmtInt(s.absMaxMg)} mg)`;
+        } else if (s.additiveEnabled) {
+          governingKey = 'aditivo';
+          criterionText = `Critério limitante: Anestésico + efeito aditivo (${fmtNum(additiveRemainingFraction * 100, 0)}% livre)`;
+        }
+
+        // Status evaluation
+        const exceeded = planned > maxTubesExact + 1e-9;
+        const nearLimit = !exceeded && maxTubesExact > 0 && planned >= maxTubesExact * 0.75 - 1e-9;
+        const zeroTubeCeiling = maxTubesInt < 1;
+
+        let status = 'adequado';
+        let statusLabel = 'Adequado';
+        let alert = null;
+
+        if (exceeded || zeroTubeCeiling || (s.additiveEnabled && additiveRemainingFraction <= 0)) {
+          status = 'limite';
+          statusLabel = exceeded ? 'Limite ultrapassado' : 'Limite atingido';
+          if (s.additiveEnabled && additiveRemainingFraction <= 0) {
+            alert = {
+              level: 'limite',
+              title: 'Limite atingido por toxicidade aditiva:',
+              body: `A dose prévia informada (${fmtNum(s.additiveDoseMg, 1)} mg de ${fmtNum(s.additiveDmrMg, 0)} mg) já consumiu 100% da margem segura de anestésicos locais.`
+            };
+          } else if (exceeded) {
+            const motivo = vcGoverns
+              ? `pelo limite do vasoconstritor (${fmtNum(vcLimit, 2)} ${vcPreset.unit})`
+              : `pela DMR do anestésico (${fmtNum(dmrEffectiveMg, 1)} mg)`;
+            alert = {
+              level: 'limite',
+              title: 'Quantidade planejada ultrapassa o limite máximo calculado:',
+              body: `${fmtNum(planned, 1)} tubetes (${fmtNum(plannedAnestMg, 1)} mg) excedem o máximo teórico de ${fmtNum(maxTubesFloor1, 1)} tubetes definido ${motivo}.`
+            };
+          } else {
+            alert = {
+              level: 'limite',
+              title: 'Menos de 1 tubete inteiro disponível:',
+              body: `Para os parâmetros atuais, 1 tubete inteiro já supera o teto calculado de ${fmtNum(maxTubesFloor1, 1)} tubetes; avalie fracionamento ou troca de formulação.`
+            };
+          }
+        } else if (nearLimit || vcGoverns || absCeilingGoverned || s.additiveEnabled || s.weightKg < 20) {
+          status = 'atencao';
+          statusLabel = 'Atenção';
+          const reasons = [];
+          if (nearLimit) reasons.push(`planejamento atinge ${fmtNum(plannedPctOfLimit, 0)}% do teto máximo teórico`);
+          if (vcGoverns) reasons.push(`${vcPreset.name} restringe a sessão de ${fmtNum(tubesAnestFloor1, 1)} para ${fmtNum(tubesVcFloor1, 1)} tubetes`);
+          if (absCeilingGoverned) reasons.push(`teto absoluto de ${fmtInt(s.absMaxMg)} mg limitou o cálculo por peso (${fmtNum(weightBasedDmrMg, 1)} mg)`);
+          if (s.additiveEnabled) reasons.push(`2º anestésico reduziu a DMR disponível para ${fmtNum(dmrEffectiveMg, 1)} mg`);
+          if (s.weightKg < 20) reasons.push(`paciente pediátrico (${fmtNum(s.weightKg, 1)} kg) exige rigor adicional e aspiração prévia`);
+          alert = {
+            level: 'atencao',
+            title: 'Atenção clínica:',
+            body: reasons.map((r, i) => (i === 0 ? r.charAt(0).toUpperCase() + r.slice(1) : r)).join('; ') + '.'
+          };
+        }
+
+        // Contextual guidance sentence on the 3D canvas
+        let guidanceText = '';
+        if (status === 'limite') {
+          guidanceText = alert.body;
+        } else if (vcGoverns) {
+          guidanceText = `O vasoconstritor (${vcPreset.name}, teto ${fmtNum(vcLimit, 2)} ${vcPreset.unit}) restringe o máximo para ${fmtNum(maxTubesFloor1, 1)} tubetes (${maxTubesInt} inteiros), abaixo dos ${fmtNum(tubesAnestFloor1, 1)} permitidos pelo sal anestésico.`;
+        } else if (nearLimit) {
+          guidanceText = `Planejamento de ${fmtNum(planned, 1)} tubetes consome ${fmtNum(plannedPctOfLimit, 0)}% do limite máximo teórico (${fmtNum(maxTubesFloor1, 1)} tubetes); avalie se menor volume é suficiente.`;
+        } else {
+          guidanceText = `Dose planejada de ${fmtNum(planned, 1)} tubetes (${fmtNum(plannedAnestMg, 1)} mg) equivale a ${fmtNum(plannedPctOfLimit, 0)}% do teto teórico de ${fmtNum(maxTubesFloor1, 1)} tubetes; utilize sempre a menor dose eficaz.`;
+        }
+
+        return {
+          valid: true,
+          anestPreset,
+          vcPreset,
+          planned,
+          anestMgPerMl,
+          anestPerCartridgeMg,
+          weightBasedDmrMg,
+          dmrBaseMg,
+          absCeilingGoverned,
+          additiveUsedFraction,
+          additiveRemainingFraction,
+          dmrEffectiveMg,
+          tubesAnestExact,
+          tubesAnestFloor1,
+          tubesAnestInt,
+          hasVc,
+          vcConcPerMl,
+          vcPerCartridge,
+          vcLimit,
+          tubesVcExact,
+          tubesVcFloor1,
+          tubesVcInt,
+          vcGoverns,
+          maxTubesExact,
+          maxTubesFloor1,
+          maxTubesInt,
+          maxIntAnestMg,
+          maxIntVc,
+          plannedAnestMg,
+          plannedVc,
+          plannedPctOfLimit,
+          governingKey,
+          criterionText,
+          status,
+          statusLabel,
+          alert,
+          guidanceText
+        };
+      }
+
+      // =========================================================================
+      // 3. DOM REFERENCES & UI SYNCHRONIZATION
+      // =========================================================================
+      const el = {
+        sessionBadge: document.getElementById('session-badge'),
+        sessionBadgeText: document.getElementById('session-badge-text'),
+        btnResetDemo: document.getElementById('btn-reset-demo'),
+        inputWeight: document.getElementById('input-weight'),
+        sliderWeight: document.getElementById('slider-weight'),
+        selectAnesthetic: document.getElementById('select-anesthetic'),
+        concChips: document.getElementById('conc-chips'),
+        inputConc: document.getElementById('input-conc'),
+        concMgMlHint: document.getElementById('conc-mgml-hint'),
+        toggleRefConfig: document.getElementById('toggle-ref-config'),
+        refConfigPanel: document.getElementById('ref-config-panel'),
+        refSummaryChip: document.getElementById('ref-summary-chip'),
+        inputRefMgKg: document.getElementById('input-ref-mgkg'),
+        inputRefAbs: document.getElementById('input-ref-abs'),
+        refOverrideBar: document.getElementById('ref-override-bar'),
+        btnRestoreRef: document.getElementById('btn-restore-ref'),
+        volChips: document.getElementById('vol-chips'),
+        inputVolume: document.getElementById('input-volume'),
+        volLengthHint: document.getElementById('vol-length-hint'),
+        selectVc: document.getElementById('select-vc'),
+        vcPerCartridgeHint: document.getElementById('vc-per-cartridge-hint'),
+        vcDetailsWrap: document.getElementById('vc-details-wrap'),
+        vcRatioWrap: document.getElementById('vc-ratio-wrap'),
+        vcRatioChips: document.getElementById('vc-ratio-chips'),
+        inputVcRatio: document.getElementById('input-vc-ratio'),
+        vcConcUnitHint: document.getElementById('vc-conc-unit-hint'),
+        vcUiWrap: document.getElementById('vc-ui-wrap'),
+        inputVcUi: document.getElementById('input-vc-ui'),
+        vcProfileChips: document.getElementById('vc-profile-chips'),
+        inputVcLimit: document.getElementById('input-vc-limit'),
+        vcLimitUnit: document.getElementById('vc-limit-unit'),
+        vcLimitUgHint: document.getElementById('vc-limit-ug-hint'),
+        inputPlanned: document.getElementById('input-planned'),
+        sliderPlanned: document.getElementById('slider-planned'),
+        btnPlanMinus: document.getElementById('btn-plan-minus'),
+        btnPlanPlus: document.getElementById('btn-plan-plus'),
+        toggleAdditive: document.getElementById('toggle-additive'),
+        additivePanel: document.getElementById('additive-panel'),
+        additiveStatusChip: document.getElementById('additive-status-chip'),
+        checkAdditive: document.getElementById('check-additive'),
+        inputAddDose: document.getElementById('input-add-dose'),
+        inputAddDmr: document.getElementById('input-add-dmr'),
+
+        heroTubetes: document.getElementById('hero-tubetes'),
+        heroInteiros: document.getElementById('hero-inteiros'),
+        heroMgCap: document.getElementById('hero-mg-cap'),
+        heroPlannedPill: document.getElementById('hero-planned-pill'),
+        heroPlannedText: document.getElementById('hero-planned-text'),
+        statusPill: document.getElementById('status-pill'),
+        statusText: document.getElementById('status-text'),
+        criterionTag: document.getElementById('criterion-tag'),
+        contextGuidance: document.getElementById('context-guidance'),
+
+        alertBanner: document.getElementById('alert-banner'),
+        alertTitle: document.getElementById('alert-title'),
+        alertBody: document.getElementById('alert-body'),
+
+        cardDmr: document.getElementById('card-dmr'),
+        resDmr: document.getElementById('res-dmr'),
+        resDmrSub: document.getElementById('res-dmr-sub'),
+        cardPerCart: document.getElementById('card-per-cartridge'),
+        resPerCart: document.getElementById('res-per-cart'),
+        resPerCartSub: document.getElementById('res-per-cart-sub'),
+        cardMaxTubes: document.getElementById('card-max-tubes'),
+        resMaxTubes: document.getElementById('res-max-tubes'),
+        resMaxTubesSub: document.getElementById('res-max-tubes-sub'),
+        cardTotalDose: document.getElementById('card-total-dose'),
+        resTotalDose: document.getElementById('res-total-dose'),
+        resTotalDoseSub: document.getElementById('res-total-dose-sub'),
+
+        mathList: document.getElementById('math-list')
+      };
+
+      function getCartridgeLengthMm(volumeMl) {
+        if (!Number.isFinite(volumeMl) || volumeMl <= 0) return 64.0;
+        // Realistic dental cartridge proportions: 1.7->61.5mm, 1.8->64.0mm, 2.0->69.0mm, 2.2->74.0mm
+        return Math.max(46, Math.min(92, 64.0 + (volumeMl - 1.8) * 25.0));
+      }
+
+      function markEdited() {
+        if (state.isDemo) {
+          state.isDemo = false;
+        }
+      }
+
+      function syncInputsFromState() {
+        el.sessionBadge.classList.toggle('is-demo', state.isDemo);
+        el.sessionBadgeText.textContent = state.isDemo
+          ? 'Exemplo fictício — edite os parâmetros'
+          : 'Parâmetros da sessão clínica';
+
+        el.inputWeight.value = Number.isFinite(state.weightKg) ? state.weightKg : '';
+        el.inputWeight.classList.toggle('is-invalid', !(state.weightKg > 0));
+        if (Number.isFinite(state.weightKg)) {
+          el.sliderWeight.value = Math.min(140, Math.max(10, state.weightKg));
+        }
+
+        el.selectAnesthetic.value = state.anestheticKey;
+        el.inputConc.value = Number.isFinite(state.concPct) ? state.concPct : '';
+        el.inputConc.classList.toggle('is-invalid', !(state.concPct > 0));
+        el.concMgMlHint.textContent = state.concPct > 0 ? `${fmtNum(state.concPct * 10, 1)} mg/mL` : '—';
+
+        el.concChips.querySelectorAll('.chip').forEach((btn) => {
+          const val = parseFloat(btn.dataset.conc);
+          btn.classList.toggle('is-active', Math.abs(val - state.concPct) < 1e-6);
+        });
+
+        el.inputRefMgKg.value = Number.isFinite(state.refMgKg) ? state.refMgKg : '';
+        el.inputRefAbs.value = Number.isFinite(state.absMaxMg) ? state.absMaxMg : '';
+        el.refSummaryChip.textContent = `${fmtNum(state.refMgKg, 1)} · ${fmtInt(state.absMaxMg)}`;
+        el.refOverrideBar.style.display = state.refOverridden ? 'flex' : 'none';
+
+        el.inputVolume.value = Number.isFinite(state.volumeMl) ? state.volumeMl : '';
+        el.inputVolume.classList.toggle('is-invalid', !(state.volumeMl > 0));
+        el.volLengthHint.textContent = `${fmtNum(getCartridgeLengthMm(state.volumeMl), 1)} mm`;
+        el.volChips.querySelectorAll('.chip').forEach((btn) => {
+          const val = parseFloat(btn.dataset.vol);
+          btn.classList.toggle('is-active', Math.abs(val - state.volumeMl) < 1e-6);
+        });
+
+        // Vasoconstrictor UI
+        const vcPreset = VC_PRESETS[state.vcKey] || VC_PRESETS.nenhum;
+        el.selectVc.value = state.vcKey;
+        el.vcDetailsWrap.style.display = vcPreset.mode === 'none' ? 'none' : 'block';
+        el.vcRatioWrap.style.display = vcPreset.mode === 'ratio' ? 'flex' : 'none';
+        el.vcUiWrap.style.display = vcPreset.mode === 'ui' ? 'flex' : 'none';
+
+        if (vcPreset.mode === 'ratio') {
+          el.inputVcRatio.value = Number.isFinite(state.vcRatio) ? state.vcRatio : '';
+          el.inputVcRatio.classList.toggle('is-invalid', !(state.vcRatio > 0));
+          el.vcRatioChips.querySelectorAll('.chip').forEach((btn) => {
+            btn.classList.toggle('is-active', parseInt(btn.dataset.ratio, 10) === state.vcRatio);
+          });
+          if (state.vcRatio > 0) {
+            const ugMl = (1000 / state.vcRatio) * 1000;
+            el.vcConcUnitHint.textContent = `${fmtNum(ugMl, 1)} µg/mL`;
+          } else {
+            el.vcConcUnitHint.textContent = '—';
+          }
+        } else if (vcPreset.mode === 'ui') {
+          el.inputVcUi.value = Number.isFinite(state.vcUiPerMl) ? state.vcUiPerMl : '';
+        }
+
+        el.vcProfileChips.querySelectorAll('.chip').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.profile === state.vcProfile);
+        });
+
+        el.inputVcLimit.value = Number.isFinite(state.vcLimit) ? state.vcLimit : '';
+        el.vcLimitUnit.textContent = vcPreset.unit || 'mg';
+        if (vcPreset.unit === 'mg' && Number.isFinite(state.vcLimit)) {
+          el.vcLimitUgHint.textContent = `(= ${fmtNum(state.vcLimit * 1000, 0)} µg)`;
+        } else {
+          el.vcLimitUgHint.textContent = '';
+        }
+
+        // Planned & additive
+        el.inputPlanned.value = Number.isFinite(state.plannedCartridges) ? state.plannedCartridges : '';
+        el.sliderPlanned.value = Math.min(16, Math.max(0, state.plannedCartridges || 0));
+
+        el.checkAdditive.checked = state.additiveEnabled;
+        el.inputAddDose.value = Number.isFinite(state.additiveDoseMg) ? state.additiveDoseMg : '';
+        el.inputAddDmr.value = Number.isFinite(state.additiveDmrMg) ? state.additiveDmrMg : '';
+        el.additiveStatusChip.textContent = state.additiveEnabled ? 'Ativo' : 'Inativo';
+      }
+
+      function formatVcQty(qty, unit) {
+        if (!Number.isFinite(qty)) return '—';
+        if (unit === 'mg') {
+          return `${fmtNum(qty * 1000, 1)} µg (${fmtNum(qty, 3)} mg)`;
+        }
+        return `${fmtNum(qty, 3)} ${unit}`;
+      }
+
+      function renderMathRow(name, formula, result, extraClass = '') {
+        return `
+          <div class="math-row ${extraClass}">
+            <span class="math-name">${name}</span>
+            <span class="math-formula">${formula}</span>
+            <span class="math-result">${result}</span>
+          </div>
+        `;
+      }
+
+      let latestCalc = null;
+
+      function updateAll() {
+        syncInputsFromState();
+        const res = calculateClinicalDose(state);
+        latestCalc = res;
+
+        // Status Pill
+        el.statusPill.className = `status-pill is-${res.status}`;
+        el.statusText.textContent = res.statusLabel;
+        el.criterionTag.textContent = res.criterionText;
+        el.contextGuidance.textContent = res.guidanceText;
+
+        // Hero Overlay & Cards
+        el.heroNumberClass = res.status;
+        el.heroTubetes.classList.remove('is-limite', 'is-atencao');
+        el.heroPlannedPill.classList.remove('is-limite', 'is-atencao');
+        if (res.status === 'limite') {
+          el.heroTubetes.classList.add('is-limite');
+          el.heroPlannedPill.classList.add('is-limite');
+        } else if (res.status === 'atencao') {
+          el.heroTubetes.classList.add('is-atencao');
+          el.heroPlannedPill.classList.add('is-atencao');
+        }
+
+        // Alert Banner
+        if (res.alert) {
+          el.alertBanner.className = `alert-banner is-visible is-${res.alert.level}`;
+          el.alertTitle.textContent = res.alert.title;
+          el.alertBody.textContent = ' ' + res.alert.body;
+        } else {
+          el.alertBanner.className = 'alert-banner';
+        }
+
+        if (!res.valid) {
+          el.vcPerCartridgeHint.textContent = '—';
+          el.heroTubetes.textContent = '—';
+          el.heroInteiros.textContent = 'Dados incompletos';
+          el.heroMgCap.textContent = 'Aguardando preenchimento';
+          el.heroPlannedText.textContent = `Planejado: ${fmtNum(res.planned, 1)} tubetes · cálculo suspenso`;
+
+          el.resDmr.textContent = '—';
+          el.resDmrSub.textContent = 'Preencha peso e parâmetros de referência.';
+          el.resPerCart.textContent = '—';
+          el.resPerCartSub.textContent = 'Preencha concentração e volume do tubete.';
+          el.resMaxTubes.textContent = '—';
+          el.resMaxTubesSub.textContent = 'Não foi possível determinar o teto.';
+          el.resTotalDose.textContent = '—';
+          el.resTotalDoseSub.textContent = '—';
+
+          el.cardDmr.className = 'metric-card';
+          el.cardPerCart.className = 'metric-card';
+          el.cardMaxTubes.className = 'metric-card';
+          el.cardTotalDose.className = 'metric-card';
+
+          el.mathList.innerHTML = renderMathRow(
+            'Validação de entrada',
+            `Campos ausentes ou inválidos: ${res.missing.join(', ')}`,
+            'Bloqueado',
+            'is-governing is-danger'
+          );
+
+          if (window.sceneController) {
+            window.sceneController.updateFromCalc(res, state);
+          }
+          return;
+        }
+
+        // VC hint
+        el.vcPerCartridgeHint.textContent = res.hasVc
+          ? (res.vcPreset.unit === 'mg' ? `${fmtNum(res.vcPerCartridge * 1000, 1)} µg/tubete` : `${fmtNum(res.vcPerCartridge, 3)} UI/tubete`)
+          : 'Sem vasoconstritor';
+
+        // Hero Overlay
+        el.heroTubetes.textContent = fmtNum(res.maxTubesFloor1, 1);
+        el.heroInteiros.textContent = `${res.maxTubesInt} ${res.maxTubesInt === 1 ? 'tubete inteiro' : 'tubetes inteiros'}`;
+        el.heroMgCap.textContent = `${fmtNum(res.maxIntAnestMg, 1)} mg no teto inteiro`;
+        el.heroPlannedText.textContent = `Planejado: ${fmtNum(res.planned, 1)} tubetes · ${fmtNum(res.plannedAnestMg, 1)} mg · ${fmtNum(res.plannedPctOfLimit, 0)}% do limite`;
+
+        // 4 Separate Cards
+        el.resDmr.textContent = `${fmtNum(res.dmrEffectiveMg, 1)} mg`;
+        const vcLimitText = res.hasVc
+          ? (res.vcPreset.unit === 'mg'
+              ? `VC: ${fmtNum(res.vcLimit, 2)} mg (${fmtNum(res.vcLimit * 1000, 0)} µg)`
+              : `VC: ${fmtNum(res.vcLimit, 2)} UI`)
+          : 'Sem vasoconstritor';
+        el.resDmrSub.textContent = `Peso: ${fmtNum(res.weightBasedDmrMg, 1)} mg vs. teto ${fmtInt(state.absMaxMg)} mg · ${vcLimitText}`;
+
+        el.resPerCart.textContent = `${fmtNum(res.anestPerCartridgeMg, 1)} mg`;
+        const vcCartText = res.hasVc
+          ? `${res.vcPreset.name}: ${res.vcPreset.unit === 'mg' ? fmtNum(res.vcPerCartridge * 1000, 1) + ' µg/tub' : fmtNum(res.vcPerCartridge, 3) + ' UI/tub'}`
+          : 'Sem vasoconstritor';
+        el.resPerCartSub.textContent = `${res.anestPreset.name} ${fmtNum(state.concPct, 1)}% em ${fmtNum(state.volumeMl, 1)} mL · ${vcCartText}`;
+
+        el.resMaxTubes.textContent = `${fmtNum(res.maxTubesFloor1, 1)} tubetes`;
+        const compText = res.hasVc
+          ? `Anest: ${fmtNum(res.tubesAnestFloor1, 1)} · VC: ${fmtNum(res.tubesVcFloor1, 1)}`
+          : `Critério único: Anestésico (${fmtNum(res.tubesAnestFloor1, 1)})`;
+        el.resMaxTubesSub.textContent = `${res.maxTubesInt} inteiros (truncado) · ${compText}`;
+
+        el.resTotalDose.textContent = `${fmtNum(res.maxIntAnestMg, 1)} mg`;
+        const plannedVcShort = res.hasVc
+          ? (res.vcPreset.unit === 'mg' ? ` · ${fmtNum(res.plannedVc * 1000, 1)} µg VC` : ` · ${fmtNum(res.plannedVc, 3)} UI VC`)
+          : '';
+        el.resTotalDoseSub.textContent = `Para ${res.maxTubesInt} tubetes inteiros · Planejado: ${fmtNum(res.plannedAnestMg, 1)} mg${plannedVcShort}`;
+
+        // Card highlights
+        el.cardDmr.className = 'metric-card';
+        el.cardPerCart.className = 'metric-card';
+        el.cardMaxTubes.className = `metric-card ${res.status === 'limite' ? 'is-danger' : res.status === 'atencao' ? 'is-warn' : 'is-highlighted'}`;
+        el.cardTotalDose.className = `metric-card ${res.status === 'limite' ? 'is-danger' : ''}`;
+
+        // Transparent Math Lines
+        const mathRows = [];
+        mathRows.push(renderMathRow(
+          '1. DMR por peso e teto',
+          `min(${fmtNum(state.weightKg, 1)} kg × ${fmtNum(state.refMgKg, 1)} mg/kg, ${fmtInt(state.absMaxMg)} mg) = min(${fmtNum(res.weightBasedDmrMg, 1)}, ${fmtInt(state.absMaxMg)})`,
+          `${fmtNum(res.dmrBaseMg, 1)} mg`,
+          !res.vcGoverns && !state.additiveEnabled ? 'is-governing' : ''
+        ));
+
+        if (state.additiveEnabled) {
+          mathRows.push(renderMathRow(
+            '1b. Ajuste aditivo (2º anest.)',
+            `${fmtNum(res.dmrBaseMg, 1)} mg × (1 − ${fmtNum(state.additiveDoseMg, 1)}/${fmtNum(state.additiveDmrMg, 0)}) = ${fmtNum(res.dmrBaseMg, 1)} × ${fmtNum(res.additiveRemainingFraction * 100, 1)}%`,
+            `${fmtNum(res.dmrEffectiveMg, 1)} mg`,
+            res.additiveRemainingFraction <= 0 ? 'is-governing is-danger' : (!res.vcGoverns ? 'is-governing' : '')
+          ));
+        }
+
+        mathRows.push(renderMathRow(
+          '2. Anestésico por tubete',
+          `${fmtNum(state.concPct, 2)}% (= ${fmtNum(res.anestMgPerMl, 1)} mg/mL) × ${fmtNum(state.volumeMl, 2)} mL`,
+          `${fmtNum(res.anestPerCartridgeMg, 1)} mg`
+        ));
+
+        mathRows.push(renderMathRow(
+          '3a. Tubetes pelo anestésico',
+          `${fmtNum(res.dmrEffectiveMg, 1)} mg ÷ ${fmtNum(res.anestPerCartridgeMg, 1)} mg/tub = ${fmtNum(res.tubesAnestExact, 3)} → truncado`,
+          `${fmtNum(res.tubesAnestFloor1, 1)} (${res.tubesAnestInt} int.)`,
+          !res.vcGoverns ? 'is-governing' : ''
+        ));
+
+        if (res.hasVc) {
+          const vcFormula = res.vcPreset.mode === 'ratio'
+            ? `(1000 ÷ ${fmtInt(state.vcRatio)}) mg/mL × ${fmtNum(state.volumeMl, 2)} mL = ${fmtNum(res.vcPerCartridge * 1000, 1)} µg/tub`
+            : `${fmtNum(state.vcUiPerMl, 3)} UI/mL × ${fmtNum(state.volumeMl, 2)} mL`;
+          mathRows.push(renderMathRow(
+            `3b. ${res.vcPreset.name} por tubete`,
+            vcFormula,
+            res.vcPreset.unit === 'mg' ? `${fmtNum(res.vcPerCartridge * 1000, 1)} µg` : `${fmtNum(res.vcPerCartridge, 3)} UI`
+          ));
+
+          const vcLimFormula = res.vcPreset.unit === 'mg'
+            ? `${fmtNum(res.vcLimit, 2)} mg (${fmtNum(res.vcLimit * 1000, 0)} µg) ÷ ${fmtNum(res.vcPerCartridge, 4)} mg/tub = ${fmtNum(res.tubesVcExact, 3)} → truncado`
+            : `${fmtNum(res.vcLimit, 2)} UI ÷ ${fmtNum(res.vcPerCartridge, 4)} UI/tub = ${fmtNum(res.tubesVcExact, 3)} → truncado`;
+          mathRows.push(renderMathRow(
+            '3c. Tubetes pelo VC',
+            vcLimFormula,
+            `${fmtNum(res.tubesVcFloor1, 1)} (${res.tubesVcInt} int.)`,
+            res.vcGoverns ? 'is-governing is-vc' : ''
+          ));
+        }
+
+        const critFormula = res.hasVc
+          ? `min(${fmtNum(res.tubesAnestExact, 2)} anest., ${fmtNum(res.tubesVcExact, 2)} VC) → sem arredondar p/ cima`
+          : `Anestésico (${fmtNum(res.tubesAnestExact, 2)}) → sem arredondar p/ cima`;
+        mathRows.push(renderMathRow(
+          '4. Critério mais restritivo',
+          critFormula,
+          `${fmtNum(res.maxTubesFloor1, 1)} (${res.maxTubesInt} int.)`,
+          res.status === 'limite' ? 'is-governing is-danger' : (res.vcGoverns ? 'is-governing is-vc' : 'is-governing')
+        ));
+
+        mathRows.push(renderMathRow(
+          '5. Dose total correspondente',
+          `Teto int.: ${res.maxTubesInt} × ${fmtNum(res.anestPerCartridgeMg, 1)} mg | Planejado: ${fmtNum(res.planned, 1)} × ${fmtNum(res.anestPerCartridgeMg, 1)} mg`,
+          `${fmtNum(res.maxIntAnestMg, 1)} / ${fmtNum(res.plannedAnestMg, 1)} mg`
+        ));
+
+        el.mathList.innerHTML = mathRows.join('');
+
+        if (window.sceneController) {
+          window.sceneController.updateFromCalc(res, state);
+        }
+      }
+
+      // =========================================================================
+      // 4. EVENT LISTENERS
+      // =========================================================================
+      el.btnResetDemo.addEventListener('click', () => {
+        state = createInitialState();
+        updateAll();
+      });
+
+      el.inputWeight.addEventListener('input', (e) => {
+        markEdited();
+        const v = parseFloat(e.target.value);
+        state.weightKg = Number.isFinite(v) ? v : NaN;
+        updateAll();
+      });
+
+      el.sliderWeight.addEventListener('input', (e) => {
+        markEdited();
+        state.weightKg = parseFloat(e.target.value);
+        updateAll();
+      });
+
+      el.selectAnesthetic.addEventListener('change', (e) => {
+        markEdited();
+        const key = e.target.value;
+        const preset = ANESTHETIC_PRESETS[key];
+        state.anestheticKey = key;
+        state.concPct = preset.defaultConc;
+        state.refMgKg = preset.mgPerKg;
+        state.absMaxMg = preset.absMaxMg;
+        state.refOverridden = false;
+        updateAll();
+      });
+
+      el.concChips.addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip');
+        if (!btn) return;
+        markEdited();
+        state.concPct = parseFloat(btn.dataset.conc);
+        updateAll();
+      });
+
+      el.inputConc.addEventListener('input', (e) => {
+        markEdited();
+        const v = parseFloat(e.target.value);
+        state.concPct = Number.isFinite(v) ? v : NaN;
+        updateAll();
+      });
+
+      el.toggleRefConfig.addEventListener('click', () => {
+        const open = el.refConfigPanel.classList.toggle('is-open');
+        el.toggleRefConfig.setAttribute('aria-expanded', String(open));
+      });
+
+      function onRefEdit() {
+        markEdited();
+        const mgKg = parseFloat(el.inputRefMgKg.value);
+        const absMg = parseFloat(el.inputRefAbs.value);
+        state.refMgKg = Number.isFinite(mgKg) ? mgKg : NaN;
+        state.absMaxMg = Number.isFinite(absMg) ? absMg : NaN;
+        const preset = ANESTHETIC_PRESETS[state.anestheticKey];
+        state.refOverridden = Math.abs(state.refMgKg - preset.mgPerKg) > 1e-6 || Math.abs(state.absMaxMg - preset.absMaxMg) > 1e-6;
+        updateAll();
+      }
+
+      el.inputRefMgKg.addEventListener('input', onRefEdit);
+      el.inputRefAbs.addEventListener('input', onRefEdit);
+
+      el.btnRestoreRef.addEventListener('click', () => {
+        const preset = ANESTHETIC_PRESETS[state.anestheticKey];
+        state.refMgKg = preset.mgPerKg;
+        state.absMaxMg = preset.absMaxMg;
+        state.refOverridden = false;
+        updateAll();
+      });
+
+      el.volChips.addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip');
+        if (!btn) return;
+        markEdited();
+        state.volumeMl = parseFloat(btn.dataset.vol);
+        updateAll();
+      });
+
+      el.inputVolume.addEventListener('input', (e) => {
+        markEdited();
+        const v = parseFloat(e.target.value);
+        state.volumeMl = Number.isFinite(v) ? v : NaN;
+        updateAll();
+      });
+
+      el.selectVc.addEventListener('change', (e) => {
+        markEdited();
+        const key = e.target.value;
+        const preset = VC_PRESETS[key];
+        state.vcKey = key;
+        if (preset.mode === 'ratio') {
+          state.vcRatio = preset.defaultRatio;
+        } else if (preset.mode === 'ui') {
+          state.vcUiPerMl = preset.defaultUiPerMl;
+        }
+        if (preset.mode !== 'none') {
+          if (state.vcProfile === 'cardiovascular') {
+            state.vcLimit = preset.cvLimit;
+          } else if (state.vcProfile === 'padrao') {
+            state.vcLimit = preset.standardLimit;
+          }
+        }
+        updateAll();
+      });
+
+      el.vcRatioChips.addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip');
+        if (!btn) return;
+        markEdited();
+        state.vcRatio = parseInt(btn.dataset.ratio, 10);
+        updateAll();
+      });
+
+      el.inputVcRatio.addEventListener('input', (e) => {
+        markEdited();
+        const v = parseFloat(e.target.value);
+        state.vcRatio = Number.isFinite(v) ? v : NaN;
+        updateAll();
+      });
+
+      el.inputVcUi.addEventListener('input', (e) => {
+        markEdited();
+        const v = parseFloat(e.target.value);
+        state.vcUiPerMl = Number.isFinite(v) ? v : NaN;
+        updateAll();
+      });
+
+      el.vcProfileChips.addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip');
+        if (!btn) return;
+        markEdited();
+        const profile = btn.dataset.profile;
+        state.vcProfile = profile;
+        const preset = VC_PRESETS[state.vcKey];
+        if (profile === 'padrao' && preset.standardLimit !== null) {
+          state.vcLimit = preset.standardLimit;
+        } else if (profile === 'cardiovascular' && preset.cvLimit !== null) {
+          state.vcLimit = preset.cvLimit;
+        }
+        updateAll();
+      });
+
+      el.inputVcLimit.addEventListener('input', (e) => {
+        markEdited();
+        const v = parseFloat(e.target.value);
+        state.vcLimit = Number.isFinite(v) ? v : NaN;
+        state.vcProfile = 'personalizado';
+        updateAll();
+      });
+
+      el.inputPlanned.addEventListener('input', (e) => {
+        markEdited();
+        const v = parseFloat(e.target.value);
+        state.plannedCartridges = Number.isFinite(v) ? Math.max(0, v) : 0;
+        updateAll();
+      });
+
+      el.sliderPlanned.addEventListener('input', (e) => {
+        markEdited();
+        state.plannedCartridges = parseFloat(e.target.value);
+        updateAll();
+      });
+
+      el.btnPlanMinus.addEventListener('click', () => {
+        markEdited();
+        state.plannedCartridges = Math.max(0, Math.round((state.plannedCartridges - 0.5) * 10) / 10);
+        updateAll();
+      });
+
+      el.btnPlanPlus.addEventListener('click', () => {
+        markEdited();
+        state.plannedCartridges = Math.min(30, Math.round((state.plannedCartridges + 0.5) * 10) / 10);
+        updateAll();
+      });
+
+      el.toggleAdditive.addEventListener('click', () => {
+        const open = el.additivePanel.classList.toggle('is-open');
+        el.toggleAdditive.setAttribute('aria-expanded', String(open));
+      });
+
+      el.checkAdditive.addEventListener('change', (e) => {
+        markEdited();
+        state.additiveEnabled = e.target.checked;
+        updateAll();
+      });
+
+      el.inputAddDose.addEventListener('input', (e) => {
+        markEdited();
+        const v = parseFloat(e.target.value);
+        state.additiveDoseMg = Number.isFinite(v) ? v : NaN;
+        updateAll();
+      });
+
+      el.inputAddDmr.addEventListener('input', (e) => {
+        markEdited();
+        const v = parseFloat(e.target.value);
+        state.additiveDmrMg = Number.isFinite(v) ? v : NaN;
+        updateAll();
+      });
+
+      // =========================================================================
+      // 5. THREE.JS r128 STUDIO SCENE (1 unit = 10 mm)
+      // =========================================================================
+      function initThreeScene() {
+        const host = document.getElementById('canvas-host');
+        const fallback = document.getElementById('webgl-fallback');
+        const tooltip = document.getElementById('scene-tooltip');
+        const tooltipTitle = document.getElementById('tooltip-title');
+        const tooltipMeta = document.getElementById('tooltip-meta');
+        const tooltipSub = document.getElementById('tooltip-sub');
+
+        if (typeof THREE === 'undefined') {
+          fallback.classList.add('is-visible');
+          return null;
+        }
+
+        let renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        } catch (err) {
+          fallback.classList.add('is-visible');
+          return null;
+        }
+
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(host.clientWidth, host.clientHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.95;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        host.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+
+        // High-contrast product-photography studio environment map (dark slate dome + narrow bright softbox strips)
+        let studioEnvMap = null;
+        try {
+          const pmrem = new THREE.PMREMGenerator(renderer);
+          pmrem.compileEquirectangularShader();
+          const envScene = new THREE.Scene();
+          envScene.background = new THREE.Color(0x36424a);
+
+          const stripMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+          const sideFillMat = new THREE.MeshBasicMaterial({ color: 0xc2d4dc, side: THREE.DoubleSide });
+          const rimPanelMat = new THREE.MeshBasicMaterial({ color: 0xf4f8fa, side: THREE.DoubleSide });
+          const darkFloorMat = new THREE.MeshBasicMaterial({ color: 0x1a2126, side: THREE.DoubleSide });
+
+          // Dark studio floor inside envMap for rich metallic undersides
+          const envFloor = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), darkFloorMat);
+          envFloor.position.set(0, -10, 0);
+          envFloor.rotation.x = -Math.PI / 2;
+          envScene.add(envFloor);
+
+          // Narrow overhead longitudinal studio softbox strip
+          const topStrip = new THREE.Mesh(new THREE.PlaneGeometry(18, 2.4), stripMat);
+          topStrip.position.set(0, 12, 0.5);
+          topStrip.rotation.x = Math.PI / 2;
+          envScene.add(topStrip);
+
+          // Soft cool-cyan left fill panel
+          const leftBox = new THREE.Mesh(new THREE.PlaneGeometry(10, 4.5), sideFillMat);
+          leftBox.position.set(-13, 5.5, -3);
+          leftBox.lookAt(0, 0, 0);
+          envScene.add(leftBox);
+
+          // Crisp rim panel behind instruments
+          const rimPanel = new THREE.Mesh(new THREE.PlaneGeometry(14, 3.2), rimPanelMat);
+          rimPanel.position.set(0, 7, -14);
+          rimPanel.lookAt(0, 1, 0);
+          envScene.add(rimPanel);
+
+          studioEnvMap = pmrem.fromScene(envScene, 0.03).texture;
+          scene.environment = studioEnvMap;
+          pmrem.dispose();
+        } catch (e) {
+          studioEnvMap = null;
+        }
+
+        const camera = new THREE.PerspectiveCamera(34, host.clientWidth / Math.max(1, host.clientHeight), 0.2, 200);
+
+        // Camera orbit & preset interpolation state (framed cleanly below top-left hero text)
+        const CAM_PRESETS = {
+          geral: { theta: 0.34, phi: 0.94, radius: 20.5, target: new THREE.Vector3(0.0, 1.35, -0.45) },
+          tubete: { theta: 0.14, phi: 1.02, radius: 13.5, target: new THREE.Vector3(0.0, 0.85, 1.35) },
+          carpule: { theta: -0.52, phi: 0.88, radius: 15.0, target: new THREE.Vector3(0.0, 1.55, -3.7) }
+        };
+
+        const camState = {
+          theta: 0.64,
+          phi: 0.84,
+          radius: 24.5,
+          target: new THREE.Vector3(0.0, 1.35, -0.45),
+          goalTheta: CAM_PRESETS.geral.theta,
+          goalPhi: CAM_PRESETS.geral.phi,
+          goalRadius: CAM_PRESETS.geral.radius,
+          goalTarget: CAM_PRESETS.geral.target.clone(),
+          isDragging: false,
+          lastX: 0,
+          lastY: 0,
+          dragMoved: false
+        };
+
+        function updateCameraPosition(dtFactor) {
+          camState.theta += (camState.goalTheta - camState.theta) * dtFactor;
+          camState.phi += (camState.goalPhi - camState.phi) * dtFactor;
+          camState.radius += (camState.goalRadius - camState.radius) * dtFactor;
+          camState.target.lerp(camState.goalTarget, dtFactor);
+
+          const sinPhi = Math.sin(camState.phi);
+          camera.position.set(
+            camState.target.x + camState.radius * sinPhi * Math.sin(camState.theta),
+            camState.target.y + camState.radius * Math.cos(camState.phi),
+            camState.target.z + camState.radius * sinPhi * Math.cos(camState.theta)
+          );
+          camera.lookAt(camState.target);
+        }
+
+        // Sculptural 3-Point Studio Lights
+        const hemiLight = new THREE.HemisphereLight(0xf0f4f7, 0x45535b, 0.52);
+        scene.add(hemiLight);
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.08);
+        keyLight.position.set(9, 15, 11);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 2048;
+        keyLight.shadow.mapSize.height = 2048;
+        keyLight.shadow.camera.near = 2;
+        keyLight.shadow.camera.far = 42;
+        keyLight.shadow.camera.left = -13;
+        keyLight.shadow.camera.right = 13;
+        keyLight.shadow.camera.top = 12;
+        keyLight.shadow.camera.bottom = -12;
+        keyLight.shadow.bias = -0.0003;
+        keyLight.shadow.normalBias = 0.02;
+        keyLight.shadow.radius = 3;
+        scene.add(keyLight);
+
+        const fillLight = new THREE.DirectionalLight(0xc8e0e8, 0.30);
+        fillLight.position.set(-11, 7, -4);
+        scene.add(fillLight);
+
+        const rimLight = new THREE.DirectionalLight(0xffffff, 0.55);
+        rimLight.position.set(-2, 8, -13);
+        scene.add(rimLight);
+
+        // Shadow catcher studio floor
+        const floorGeo = new THREE.PlaneGeometry(80, 80);
+        const floorMat = new THREE.ShadowMaterial({ color: 0x0e1a20, opacity: 0.22 });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -0.01;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // Canvas texture for crisp frosted cartridge graduation ticks (mm/mL scale)
+        function createGraduationTexture() {
+          const canvas = document.createElement('canvas');
+          canvas.width = 256;
+          canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          for (let i = 0; i <= 16; i++) {
+            const y = 76 + i * 21;
+            const len = i % 4 === 0 ? 40 : 20;
+            ctx.strokeStyle = 'rgba(15, 23, 26, 0.45)';
+            ctx.lineWidth = 3.6;
+            ctx.beginPath();
+            ctx.moveTo(46, y);
+            ctx.lineTo(46 + len, y);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(240, 248, 250, 0.68)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(46, y);
+            ctx.lineTo(46 + len, y);
+            ctx.stroke();
+          }
+
+          ctx.font = '600 15px monospace';
+          ctx.fillStyle = 'rgba(15, 23, 26, 0.48)';
+          ctx.fillText('mL', 47, 57);
+          ctx.fillStyle = 'rgba(240, 248, 250, 0.72)';
+          ctx.fillText('mL', 46, 56);
+
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.encoding = THREE.sRGBEncoding;
+          return tex;
+        }
+        const gradTexture = createGraduationTexture();
+
+        // Laser-etched silver-white millimeter ruler on dark anodized tray lip
+        function createRulerTexture() {
+          const canvas = document.createElement('canvas');
+          canvas.width = 1024;
+          canvas.height = 96;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          ctx.strokeStyle = 'rgba(224, 236, 240, 0.88)';
+          ctx.fillStyle = 'rgba(224, 236, 240, 0.88)';
+          ctx.font = '600 22px monospace';
+          for (let i = 0; i <= 100; i++) {
+            const x = 32 + (i / 100) * 960;
+            const isMajor = i % 10 === 0;
+            const isMid = i % 5 === 0;
+            const h = isMajor ? 28 : isMid ? 18 : 10;
+            ctx.lineWidth = isMajor ? 2.5 : 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+            ctx.stroke();
+            if (isMajor && i <= 100) {
+              ctx.fillText(`${i}`, x - 11, 58);
+            }
+          }
+          ctx.fillText('mm', 956, 84);
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.encoding = THREE.sRGBEncoding;
+          return tex;
+        }
+
+        // Shared High-Contrast Studio Materials
+        const steelMat = new THREE.MeshStandardMaterial({
+          color: 0xcbd3d8,
+          metalness: 0.92,
+          roughness: 0.20,
+          envMap: studioEnvMap,
+          envMapIntensity: 1.0
+        });
+
+        const steelDarkMat = new THREE.MeshStandardMaterial({
+          color: 0x849199,
+          metalness: 0.88,
+          roughness: 0.28,
+          envMap: studioEnvMap,
+          envMapIntensity: 0.95
+        });
+
+        const capAlumMat = new THREE.MeshStandardMaterial({
+          color: 0xc0c9cf,
+          metalness: 0.86,
+          roughness: 0.24,
+          envMap: studioEnvMap,
+          envMapIntensity: 1.05
+        });
+
+        const rubberMat = new THREE.MeshStandardMaterial({
+          color: 0x1e2529,
+          metalness: 0.04,
+          roughness: 0.68
+        });
+
+        // Bead-blasted dark anodized surgical-slate tray materials
+        const trayMat = new THREE.MeshStandardMaterial({
+          color: 0x2c363c,
+          metalness: 0.42,
+          roughness: 0.48,
+          envMap: studioEnvMap,
+          envMapIntensity: 0.85
+        });
+
+        const trayRimMat = new THREE.MeshStandardMaterial({
+          color: 0x46545c,
+          metalness: 0.55,
+          roughness: 0.36,
+          envMap: studioEnvMap,
+          envMapIntensity: 0.9
+        });
+
+        const cradleGrooveMat = new THREE.MeshStandardMaterial({
+          color: 0x1e262b,
+          metalness: 0.30,
+          roughness: 0.58
+        });
+
+        const cradlePadMat = new THREE.MeshStandardMaterial({
+          color: 0x181f23,
+          metalness: 0.04,
+          roughness: 0.85
+        });
+
+        // Root group for coordinated entrance animation
+        const worldGroup = new THREE.Group();
+        worldGroup.position.y = -0.35;
+        scene.add(worldGroup);
+
+        // =====================================================================
+        // A. CENTERED CLINICAL TRAY (14 max slots, dynamic width around x = 0)
+        // =====================================================================
+        const MAX_SLOTS = 14;
+        const SLOT_PITCH = 1.18; // 11.8 mm center-to-center (cartridge OD = 8.65 mm)
+        const TRAY_WIDTH = MAX_SLOTS * SLOT_PITCH + 1.6;
+        const TRAY_DEPTH = 8.9; // 89 mm
+
+        const trayGroup = new THREE.Group();
+        trayGroup.position.set(0, 0, 1.35);
+        worldGroup.add(trayGroup);
+
+        const trayBase = new THREE.Mesh(
+          new THREE.BoxGeometry(TRAY_WIDTH, 0.34, TRAY_DEPTH),
+          trayMat
+        );
+        trayBase.position.y = 0.17;
+        trayBase.castShadow = true;
+        trayBase.receiveShadow = true;
+        trayGroup.add(trayBase);
+
+        // Raised anodized perimeter rail at rear + brushed front trim lip
+        const backRail = new THREE.Mesh(new THREE.BoxGeometry(TRAY_WIDTH, 0.16, 0.32), trayRimMat);
+        backRail.position.set(0, 0.41, -TRAY_DEPTH / 2 + 0.16);
+        backRail.castShadow = true;
+        backRail.receiveShadow = true;
+        trayGroup.add(backRail);
+
+        const frontTrimBar = new THREE.Mesh(new THREE.BoxGeometry(TRAY_WIDTH, 0.06, 0.12), steelDarkMat);
+        frontTrimBar.position.set(0, 0.34, TRAY_DEPTH / 2 - 0.06);
+        trayGroup.add(frontTrimBar);
+
+        // Flat millimeter ruler decal flush on front lip (no box side pixel stretching)
+        const frontScaleMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(9.8, 0.72),
+          new THREE.MeshBasicMaterial({ map: createRulerTexture(), transparent: true, opacity: 0.92, depthWrite: false })
+        );
+        frontScaleMesh.rotation.x = -Math.PI / 2;
+        frontScaleMesh.position.set(0, 0.345, TRAY_DEPTH / 2 - 0.48);
+        trayGroup.add(frontScaleMesh);
+
+        // Threshold divider bar placed cleanly in the gap between slots
+        const thresholdMarkerGroup = new THREE.Group();
+        const thresholdBarMat = new THREE.MeshStandardMaterial({
+          color: 0x0f9f8f,
+          emissive: 0x0f9f8f,
+          emissiveIntensity: 0.35,
+          roughness: 0.28
+        });
+        const thresholdBar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 0.24, 6.8),
+          thresholdBarMat
+        );
+        thresholdBar.position.y = 0.45;
+        thresholdMarkerGroup.add(thresholdBar);
+        trayGroup.add(thresholdMarkerGroup);
+
+        // =====================================================================
+        // B. CAD-ACCURATE GLASS CARTRIDGE BUILDER (LatheGeometry, no Z-fighting)
+        // =====================================================================
+        const interactables = [];
+        const CARTRIDGE_RADIUS = 0.4325; // 8.65 mm OD
+
+        // Shared LatheGeometries for high-precision cartridge components
+        // Note: rotation.x = +PI/2 maps local +Y -> +Z (posterior), local -Y -> -Z (anterior)
+        const neckGeo = (() => {
+          const pts = [
+            new THREE.Vector2(CARTRIDGE_RADIUS, 0.0),
+            new THREE.Vector2(CARTRIDGE_RADIUS, -0.06),
+            new THREE.Vector2(0.32, -0.22),
+            new THREE.Vector2(0.31, -0.34)
+          ];
+          const g = new THREE.LatheGeometry(pts, 32);
+          g.rotateX(Math.PI / 2);
+          return g;
+        })();
+
+        const rearLipGeo = (() => {
+          const pts = [
+            new THREE.Vector2(CARTRIDGE_RADIUS * 0.84, 0.0),
+            new THREE.Vector2(CARTRIDGE_RADIUS, 0.02),
+            new THREE.Vector2(CARTRIDGE_RADIUS, 0.08),
+            new THREE.Vector2(CARTRIDGE_RADIUS * 0.84, 0.08)
+          ];
+          const g = new THREE.LatheGeometry(pts, 32);
+          g.rotateX(Math.PI / 2);
+          return g;
+        })();
+
+        const crimpedCapGeo = (() => {
+          // Wide base (+Y -> +Z gripping glass neck) tapering to crimped anterior rim (-Y -> -Z)
+          const pts = [
+            new THREE.Vector2(0.34, 0.22),
+            new THREE.Vector2(0.375, 0.20),
+            new THREE.Vector2(0.375, -0.04),
+            new THREE.Vector2(0.335, -0.16),
+            new THREE.Vector2(0.255, -0.22),
+            new THREE.Vector2(0.165, -0.22),
+            new THREE.Vector2(0.165, -0.18)
+          ];
+          const g = new THREE.LatheGeometry(pts, 32);
+          g.rotateX(Math.PI / 2);
+          return g;
+        })();
+
+        const stopperGeo = (() => {
+          // 3 sealing ribs + 2 elastomeric grooves, centered at Y=0
+          const pts = [
+            new THREE.Vector2(0.0, -0.32),
+            new THREE.Vector2(0.355, -0.32),
+            new THREE.Vector2(0.370, -0.24),
+            new THREE.Vector2(0.320, -0.15),
+            new THREE.Vector2(0.370, -0.04),
+            new THREE.Vector2(0.320, 0.07),
+            new THREE.Vector2(0.370, 0.18),
+            new THREE.Vector2(0.355, 0.28),
+            new THREE.Vector2(0.280, 0.32),
+            new THREE.Vector2(0.0, 0.32)
+          ];
+          const g = new THREE.LatheGeometry(pts, 28);
+          g.rotateX(Math.PI / 2);
+          return g;
+        })();
+
+        function createCartridgeInstance(index, isInsideCarpule = false) {
+          const root = new THREE.Group();
+          const radius = CARTRIDGE_RADIUS;
+
+          const glassMat = new THREE.MeshPhysicalMaterial({
+            color: 0xd8ecef,
+            transparent: true,
+            opacity: 0.20,
+            roughness: 0.04,
+            metalness: 0.14,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.03,
+            reflectivity: 0.95,
+            depthWrite: false,
+            envMap: studioEnvMap,
+            envMapIntensity: 1.15
+          });
+
+          const fluidMat = new THREE.MeshPhysicalMaterial({
+            color: 0x58b4ad,
+            transparent: true,
+            opacity: 0.62,
+            roughness: 0.10,
+            metalness: 0.04,
+            clearcoat: 0.7,
+            depthWrite: false,
+            envMap: studioEnvMap
+          });
+
+          const meniscusMat = new THREE.MeshBasicMaterial({
+            color: 0x0f9f8f,
+            transparent: true,
+            opacity: 0.0,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          });
+
+          const bandMat = new THREE.MeshStandardMaterial({
+            color: 0xc94a4a,
+            roughness: 0.38,
+            metalness: 0.08,
+            polygonOffset: true,
+            polygonOffsetFactor: -1
+          });
+
+          // Straight borosilicate glass cylinder (never castShadow on transparent glass)
+          const glassMesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1, 32, 1, true), glassMat);
+          glassMesh.rotation.x = Math.PI / 2;
+          glassMesh.renderOrder = 5;
+          root.add(glassMesh);
+
+          const neckMesh = new THREE.Mesh(neckGeo, glassMat);
+          neckMesh.renderOrder = 5;
+          root.add(neckMesh);
+
+          const rearLipMesh = new THREE.Mesh(rearLipGeo, glassMat);
+          rearLipMesh.renderOrder = 5;
+          root.add(rearLipMesh);
+
+          // Graduation markings sleeve slightly outside glass with polygonOffset (zero Z-fighting)
+          const gradMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(radius * 1.006, radius * 1.006, 0.80, 28, 1, true),
+            new THREE.MeshBasicMaterial({
+              map: gradTexture,
+              transparent: true,
+              opacity: 0.72,
+              depthWrite: false,
+              polygonOffset: true,
+              polygonOffsetFactor: -1
+            })
+          );
+          gradMesh.rotation.x = Math.PI / 2;
+          gradMesh.renderOrder = 6;
+          root.add(gradMesh);
+
+          // Internal fluid column
+          const fluidMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.355, 0.355, 1, 28), fluidMat);
+          fluidMesh.rotation.x = Math.PI / 2;
+          fluidMesh.renderOrder = 3;
+          root.add(fluidMesh);
+
+          // Subtle meniscus/threshold ring at fluid-stopper boundary
+          const meniscusMesh = new THREE.Mesh(new THREE.TorusGeometry(0.375, 0.025, 10, 28), meniscusMat);
+          meniscusMesh.renderOrder = 4;
+          root.add(meniscusMesh);
+
+          // Anterior crimped aluminum cap + recessed diaphragm
+          const capGroup = new THREE.Group();
+          const capMesh = new THREE.Mesh(crimpedCapGeo, capAlumMat);
+          capMesh.castShadow = true;
+          capGroup.add(capMesh);
+
+          const diaphragm = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.05, 22), rubberMat);
+          diaphragm.rotation.x = Math.PI / 2;
+          diaphragm.position.z = -0.19;
+          capGroup.add(diaphragm);
+          root.add(capGroup);
+
+          // Color identification band
+          const bandMesh = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.012, radius * 1.012, 0.28, 28, 1, true), bandMat);
+          bandMesh.rotation.x = Math.PI / 2;
+          bandMesh.renderOrder = 6;
+          root.add(bandMesh);
+
+          // Double-ribbed elastomeric rubber stopper
+          const stopperMesh = new THREE.Mesh(stopperGeo, rubberMat);
+          stopperMesh.castShadow = true;
+          stopperMesh.renderOrder = 2;
+          root.add(stopperMesh);
+
+          // Invisible hit-box for smooth pointer raycasting
+          const hitMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(1.02, 1.05, 7.2),
+            new THREE.MeshBasicMaterial({ visible: false })
+          );
+          root.add(hitMesh);
+
+          // Stationary cradle & recessed status LED anchored to trayGroup (never floats with cartridge)
+          let cradleGroup = null;
+          let ledMat = null;
+          if (!isInsideCarpule) {
+            cradleGroup = new THREE.Group();
+            const grooveBase = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.04, 6.2), cradleGrooveMat);
+            grooveBase.position.y = 0.35;
+            grooveBase.receiveShadow = true;
+            cradleGroup.add(grooveBase);
+
+            ledMat = new THREE.MeshStandardMaterial({
+              color: 0x0f9f8f,
+              emissive: 0x0f9f8f,
+              emissiveIntensity: 0.45,
+              transparent: true,
+              opacity: 0.0,
+              roughness: 0.25
+            });
+            const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.035, 0.24), ledMat);
+            ledStrip.position.set(0, 0.365, 3.35);
+            cradleGroup.add(ledStrip);
+            trayGroup.add(cradleGroup);
+          }
+
+          const instance = {
+            index,
+            isInsideCarpule,
+            root,
+            cradleGroup,
+            glassMesh,
+            neckMesh,
+            rearLipMesh,
+            gradMesh,
+            fluidMesh,
+            meniscusMesh,
+            meniscusMat,
+            capGroup,
+            bandMesh,
+            stopperMesh,
+            hitMesh,
+            glassMat,
+            fluidMat,
+            bandMat,
+            ledMat,
+            currentX: 0,
+            targetX: 0,
+            currentY: 0.79,
+            targetY: 0.79,
+            currentFill: 1.0,
+            targetFill: 1.0,
+            lengthUnits: 6.4,
+            meta: null
+          };
+
+          hitMesh.userData = { type: isInsideCarpule ? 'carpule' : 'cartridge', instance };
+          if (!isInsideCarpule) {
+            interactables.push(hitMesh);
+          }
+
+          return instance;
+        }
+
+        function layoutCartridgeGeometry(inst, lengthUnits, fillFraction) {
+          inst.lengthUnits = lengthUnits;
+          const bodyLen = Math.max(3.6, lengthUnits - 0.56);
+          inst.glassMesh.scale.set(1, bodyLen, 1);
+          inst.gradMesh.scale.set(1, bodyLen * 0.82, 1);
+
+          inst.neckMesh.position.z = -bodyLen / 2;
+          inst.rearLipMesh.position.z = bodyLen / 2;
+          inst.capGroup.position.z = -bodyLen / 2 - 0.34;
+          inst.bandMesh.position.z = -bodyLen / 2 + 0.46;
+
+          const clampedFill = Math.max(0.04, Math.min(1, fillFraction));
+          const maxFluidLen = bodyLen - 0.86;
+          const fluidLen = maxFluidLen * clampedFill;
+          inst.fluidMesh.scale.set(1, fluidLen, 1);
+
+          // Fluid anchored toward anterior neck (-Z)
+          const fluidStartZ = -bodyLen / 2 + 0.02;
+          inst.fluidMesh.position.z = fluidStartZ + fluidLen / 2;
+          inst.meniscusMesh.position.z = fluidStartZ + fluidLen;
+
+          // Ribbed stopper sits cleanly right behind fluid column
+          inst.stopperMesh.position.z = fluidStartZ + fluidLen + 0.32;
+
+          inst.hitMesh.scale.z = (bodyLen + 0.8) / 7.2;
+        }
+
+        const trayCartridges = [];
+        for (let i = 0; i < MAX_SLOTS; i++) {
+          const inst = createCartridgeInstance(i, false);
+          trayGroup.add(inst.root);
+          trayCartridges.push(inst);
+        }
+
+        // =====================================================================
+        // C. SURGICAL STAINLESS-STEEL CARPULE SYRINGE (~135 mm)
+        // =====================================================================
+        const carpuleGroup = new THREE.Group();
+        carpuleGroup.position.set(0.0, 1.48, -3.75);
+        carpuleGroup.rotation.y = Math.PI / 2 - 0.10;
+        carpuleGroup.rotation.z = -0.04;
+        worldGroup.add(carpuleGroup);
+
+        // Thick-walled open-window C-arc barrel (ExtrudeGeometry, solid inside & out)
+        const barrelLen = 6.9;
+        function makeArcShape(innerR, outerR, a0, a1) {
+          const s = new THREE.Shape();
+          s.absarc(0, 0, outerR, a0, a1, false);
+          s.lineTo(Math.cos(a1) * innerR, Math.sin(a1) * innerR);
+          s.absarc(0, 0, innerR, a1, a0, true);
+          s.closePath();
+          return s;
+        }
+
+        const arcExtrudeOpts = {
+          depth: barrelLen,
+          bevelEnabled: true,
+          bevelThickness: 0.02,
+          bevelSize: 0.015,
+          bevelSegments: 2,
+          curveSegments: 28
+        };
+
+        const leftArcGeo = new THREE.ExtrudeGeometry(makeArcShape(0.47, 0.57, Math.PI * 0.30, Math.PI * 0.90), arcExtrudeOpts);
+        leftArcGeo.translate(0, 0, -barrelLen / 2);
+        const leftArc = new THREE.Mesh(leftArcGeo, steelMat);
+        leftArc.castShadow = true;
+        carpuleGroup.add(leftArc);
+
+        const rightArcGeo = new THREE.ExtrudeGeometry(makeArcShape(0.47, 0.57, -Math.PI * 0.90, -Math.PI * 0.30), arcExtrudeOpts);
+        rightArcGeo.translate(0, 0, -barrelLen / 2);
+        const rightArc = new THREE.Mesh(rightArcGeo, steelMat);
+        rightArc.castShadow = true;
+        carpuleGroup.add(rightArc);
+
+        // Hollow front & rear steel collars (innerR = 0.465 so glass cartridge clears cleanly)
+        function makeHollowCollarGeo(innerR, outerR, len) {
+          const h = len / 2;
+          const pts = [
+            new THREE.Vector2(innerR, -h),
+            new THREE.Vector2(outerR, -h),
+            new THREE.Vector2(outerR, h),
+            new THREE.Vector2(innerR, h),
+            new THREE.Vector2(innerR, -h)
+          ];
+          const g = new THREE.LatheGeometry(pts, 32);
+          g.rotateX(Math.PI / 2);
+          return g;
+        }
+
+        const frontCollar = new THREE.Mesh(makeHollowCollarGeo(0.465, 0.59, 0.58), steelMat);
+        frontCollar.position.z = -barrelLen / 2 + 0.22;
+        frontCollar.castShadow = true;
+        carpuleGroup.add(frontCollar);
+
+        const rearCollar = new THREE.Mesh(makeHollowCollarGeo(0.465, 0.60, 0.50), steelMat);
+        rearCollar.position.z = barrelLen / 2 - 0.18;
+        rearCollar.castShadow = true;
+        carpuleGroup.add(rearCollar);
+
+        // Tapered threaded hub (-Z anterior) + 27G dental needle
+        const hubGeo = (() => {
+          const pts = [
+            new THREE.Vector2(0.0, 0.32),
+            new THREE.Vector2(0.48, 0.32),
+            new THREE.Vector2(0.42, 0.12),
+            new THREE.Vector2(0.28, -0.14),
+            new THREE.Vector2(0.23, -0.36),
+            new THREE.Vector2(0.0, -0.36)
+          ];
+          const g = new THREE.LatheGeometry(pts, 28);
+          g.rotateX(Math.PI / 2);
+          return g;
+        })();
+        const hubBase = new THREE.Mesh(hubGeo, steelDarkMat);
+        hubBase.position.z = -barrelLen / 2 - 0.30;
+        hubBase.castShadow = true;
+        carpuleGroup.add(hubBase);
+
+        const needleHubCollar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.23, 0.42, 22),
+          new THREE.MeshStandardMaterial({ color: 0x0f9f8f, roughness: 0.30, metalness: 0.18 })
+        );
+        needleHubCollar.rotation.x = Math.PI / 2;
+        needleHubCollar.position.z = -barrelLen / 2 - 0.82;
+        carpuleGroup.add(needleHubCollar);
+
+        const needleShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 2.5, 14), steelMat);
+        needleShaft.rotation.x = Math.PI / 2;
+        needleShaft.position.z = -barrelLen / 2 - 2.20;
+        needleShaft.castShadow = true;
+        carpuleGroup.add(needleShaft);
+
+        // Sculpted ergonomic finger grip flanges with center bore (ExtrudeGeometry)
+        const flangeShape = new THREE.Shape();
+        const fw = 1.42;
+        const fr = 0.44;
+        flangeShape.absarc(-fw, 0, fr, Math.PI * 0.5, Math.PI * 1.5, false);
+        flangeShape.lineTo(fw, -fr);
+        flangeShape.absarc(fw, 0, fr, -Math.PI * 0.5, Math.PI * 0.5, false);
+        flangeShape.closePath();
+
+        const flangeHole = new THREE.Path();
+        flangeHole.absarc(0, 0, 0.46, 0, Math.PI * 2, true);
+        flangeShape.holes.push(flangeHole);
+
+        const flangeGeo = new THREE.ExtrudeGeometry(flangeShape, {
+          depth: 0.30,
+          bevelEnabled: true,
+          bevelThickness: 0.03,
+          bevelSize: 0.03,
+          bevelSegments: 2,
+          curveSegments: 24
+        });
+        flangeGeo.translate(0, 0, -0.15);
+        const flangeMesh = new THREE.Mesh(flangeGeo, steelMat);
+        flangeMesh.position.z = barrelLen / 2 + 0.08;
+        flangeMesh.castShadow = true;
+        carpuleGroup.add(flangeMesh);
+
+        // Aspirating plunger rod + boss + coplanar thumb ring (lies in XZ plane with flanges)
+        const plungerGroup = new THREE.Group();
+        const rodLen = 5.4;
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, rodLen, 18), steelDarkMat);
+        rod.rotation.x = Math.PI / 2;
+        rod.position.z = rodLen / 2 + 0.30;
+        rod.castShadow = true;
+        plungerGroup.add(rod);
+
+        const plungerBoss = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.28, 20), steelMat);
+        plungerBoss.rotation.x = Math.PI / 2;
+        plungerBoss.position.z = rodLen + 0.32;
+        plungerBoss.castShadow = true;
+        plungerGroup.add(plungerBoss);
+
+        const thumbRing = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.145, 18, 42), steelMat);
+        thumbRing.rotation.x = Math.PI / 2;
+        thumbRing.position.z = rodLen + 1.38;
+        thumbRing.castShadow = true;
+        plungerGroup.add(thumbRing);
+
+        carpuleGroup.add(plungerGroup);
+
+        // Active cartridge inside Carpule barrel
+        const carpuleCartridge = createCartridgeInstance(0, true);
+        carpuleGroup.add(carpuleCartridge.root);
+
+        // Hit-box for Carpule tooltip
+        const carpuleHit = new THREE.Mesh(
+          new THREE.BoxGeometry(2.8, 1.8, 13.5),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        carpuleHit.userData = { type: 'carpule' };
+        carpuleGroup.add(carpuleHit);
+        interactables.push(carpuleHit);
+
+        // Precision aligned dark anodized rest cradle directly beneath Carpule barrel
+        const restGroup = new THREE.Group();
+        restGroup.position.set(carpuleGroup.position.x, 0, carpuleGroup.position.z);
+        restGroup.rotation.y = carpuleGroup.rotation.y;
+        worldGroup.add(restGroup);
+
+        const restPlinth = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.22, 6.0), trayMat);
+        restPlinth.position.set(0, 0.11, 0.1);
+        restPlinth.castShadow = true;
+        restPlinth.receiveShadow = true;
+        restGroup.add(restPlinth);
+
+        [-2.0, 2.0].forEach((rz) => {
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.68, 0.42), trayRimMat);
+          pillar.position.set(0, 0.54, rz);
+          pillar.castShadow = true;
+          pillar.receiveShadow = true;
+          restGroup.add(pillar);
+
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.06, 0.44), cradlePadMat);
+          pad.position.set(0, 0.90, rz);
+          restGroup.add(pad);
+        });
+
+        // =====================================================================
+        // D. INTERACTIONS: ORBIT, CAMERA PRESETS, RAYCASTER HOVER & CLICK
+        // =====================================================================
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2(-99, -99);
+        let hoveredHit = null;
+
+        function updateTooltip(clientX, clientY) {
+          const rect = host.getBoundingClientRect();
+          pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+          raycaster.setFromCamera(pointer, camera);
+          const hits = raycaster.intersectObjects(interactables, false);
+
+          if (hits.length > 0) {
+            const hit = hits[0].object;
+            hoveredHit = hit;
+            const ud = hit.userData;
+            if (ud.type === 'cartridge' && ud.instance && ud.instance.meta) {
+              const m = ud.instance.meta;
+              tooltipTitle.textContent = m.title;
+              tooltipMeta.textContent = m.meta;
+              tooltipSub.textContent = m.sub;
+            } else if (ud.type === 'carpule') {
+              const lenMm = getCartridgeLengthMm(state.volumeMl);
+              tooltipTitle.textContent = 'Seringa Carpule · Aço Cirúrgico';
+              tooltipMeta.textContent = `Tubete de ${fmtNum(state.volumeMl, 1)} mL (${fmtNum(lenMm, 1)} mm × 8,65 mm)`;
+              tooltipSub.textContent = latestCalc && latestCalc.valid
+                ? `${latestCalc.anestPreset.name} ${fmtNum(state.concPct, 1)}% · ${fmtNum(latestCalc.anestPerCartridgeMg, 1)} mg/tubete`
+                : 'Parâmetros clínicos incompletos';
+            }
+            tooltip.style.left = `${clientX - rect.left}px`;
+            tooltip.style.top = `${clientY - rect.top}px`;
+            tooltip.classList.add('is-visible');
+            host.style.cursor = ud.type === 'cartridge' ? 'pointer' : 'grab';
+          } else {
+            hoveredHit = null;
+            tooltip.classList.remove('is-visible');
+            host.style.cursor = camState.isDragging ? 'grabbing' : 'grab';
+          }
+        }
+
+        host.addEventListener('pointerdown', (e) => {
+          camState.isDragging = true;
+          camState.lastX = e.clientX;
+          camState.lastY = e.clientY;
+          camState.dragMoved = false;
+          host.setPointerCapture(e.pointerId);
+        });
+
+        host.addEventListener('pointermove', (e) => {
+          if (camState.isDragging) {
+            const dx = e.clientX - camState.lastX;
+            const dy = e.clientY - camState.lastY;
+            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+              camState.dragMoved = true;
+            }
+            camState.lastX = e.clientX;
+            camState.lastY = e.clientY;
+            camState.goalTheta -= dx * 0.007;
+            camState.goalPhi = Math.max(0.32, Math.min(1.42, camState.goalPhi - dy * 0.006));
+            tooltip.classList.remove('is-visible');
+          } else {
+            updateTooltip(e.clientX, e.clientY);
+          }
+        });
+
+        host.addEventListener('pointerup', (e) => {
+          if (!camState.dragMoved && hoveredHit && hoveredHit.userData.type === 'cartridge') {
+            const idx = hoveredHit.userData.instance.index;
+            markEdited();
+            state.plannedCartridges = idx + 1;
+            updateAll();
+          }
+          camState.isDragging = false;
+          try { host.releasePointerCapture(e.pointerId); } catch (_) {}
+        });
+
+        host.addEventListener('pointerleave', () => {
+          tooltip.classList.remove('is-visible');
+        });
+
+        host.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          camState.goalRadius = Math.max(8.5, Math.min(34, camState.goalRadius + e.deltaY * 0.014));
+        }, { passive: false });
+
+        // Camera preset buttons
+        document.querySelectorAll('.cam-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.cam;
+            const preset = key === 'reset' ? CAM_PRESETS.geral : CAM_PRESETS[key];
+            if (!preset) return;
+            camState.goalTheta = preset.theta;
+            camState.goalPhi = preset.phi;
+            camState.goalRadius = preset.radius;
+            camState.goalTarget.copy(preset.target);
+            document.querySelectorAll('.cam-btn').forEach((b) => b.classList.remove('is-active'));
+            const activeBtn = key === 'reset' ? document.querySelector('.cam-btn[data-cam="geral"]') : btn;
+            if (activeBtn) activeBtn.classList.add('is-active');
+          });
+        });
+
+        // =====================================================================
+        // E. STATE-TO-3D SYNCHRONIZATION
+        // =====================================================================
+        let thresholdTargetX = 0;
+        let thresholdVisible = false;
+        let trayScaleTargetX = 1;
+        let carpuleFillTarget = 0.72;
+        let carpuleStopperTargetZ = 2.0;
+
+        function updateFromCalc(res, s) {
+          const lenMm = getCartridgeLengthMm(s.volumeMl);
+          const lenUnits = lenMm / 10;
+          const bandColor = (ANESTHETIC_PRESETS[s.anestheticKey] || ANESTHETIC_PRESETS.personalizado).bandColor;
+
+          // Active cartridge inside Carpule & coupled plunger position
+          carpuleCartridge.bandMat.color.setHex(bandColor);
+          if (res.valid) {
+            const frac = res.planned % 1;
+            carpuleFillTarget = res.planned === 0 ? 1.0 : (frac > 0.01 ? 1 - frac : 0.25);
+          } else {
+            carpuleFillTarget = 1.0;
+          }
+          layoutCartridgeGeometry(carpuleCartridge, lenUnits, carpuleFillTarget);
+          carpuleStopperTargetZ = carpuleCartridge.stopperMesh.position.z;
+
+          if (!res.valid) {
+            const fallbackCount = 4;
+            thresholdVisible = false;
+            trayScaleTargetX = (fallbackCount * SLOT_PITCH + 2.2) / TRAY_WIDTH;
+            trayCartridges.forEach((inst, i) => {
+              const show = i < fallbackCount;
+              inst.root.visible = show;
+              if (inst.cradleGroup) inst.cradleGroup.visible = show;
+              inst.targetX = (i - (fallbackCount - 1) / 2) * SLOT_PITCH;
+              inst.targetY = 0.79;
+              inst.targetFill = 1.0;
+              inst.bandMat.color.setHex(bandColor);
+              inst.fluidMat.color.setHex(0x64747d);
+              inst.fluidMat.opacity = 0.34;
+              inst.glassMat.opacity = 0.20;
+              inst.meniscusMat.opacity = 0.0;
+              if (inst.ledMat) inst.ledMat.opacity = 0.0;
+              layoutCartridgeGeometry(inst, lenUnits, 1.0);
+              inst.meta = {
+                title: `Tubete #${i + 1}`,
+                meta: `${fmtNum(lenMm, 1)} mm · dados incompletos`,
+                sub: 'Complete os parâmetros clínicos à esquerda.'
+              };
+            });
+            return;
+          }
+
+          const maxExact = res.maxTubesExact;
+          const anestExact = res.tubesAnestExact;
+          const planned = res.planned;
+
+          // Show enough slots centered around x = 0 (up to MAX_SLOTS)
+          const visibleCount = Math.min(
+            MAX_SLOTS,
+            Math.max(5, Math.ceil(Math.max(maxExact, planned, res.vcGoverns ? anestExact : 0)) + 1)
+          );
+          trayScaleTargetX = Math.max(0.55, (visibleCount * SLOT_PITCH + 2.2) / TRAY_WIDTH);
+
+          // Position threshold divider cleanly in the gap between slots (never clipping a cartridge)
+          const boundarySlot = Math.max(0, Math.min(visibleCount, Math.ceil(maxExact - 1e-9)));
+          if (maxExact <= MAX_SLOTS && boundarySlot > 0 && boundarySlot <= visibleCount) {
+            thresholdVisible = true;
+            thresholdTargetX = (boundarySlot - 0.5 - (visibleCount - 1) / 2) * SLOT_PITCH;
+            thresholdBarMat.color.setHex(res.vcGoverns ? 0xb86e00 : 0x0f9f8f);
+            thresholdBarMat.emissive.setHex(res.vcGoverns ? 0xb86e00 : 0x0f9f8f);
+          } else {
+            thresholdVisible = false;
+          }
+
+          trayCartridges.forEach((inst, i) => {
+            const show = i < visibleCount;
+            inst.root.visible = show;
+            if (inst.cradleGroup) inst.cradleGroup.visible = show;
+            inst.bandMat.color.setHex(bandColor);
+            if (!show) return;
+
+            inst.targetX = (i - (visibleCount - 1) / 2) * SLOT_PITCH;
+            const slotNum = i + 1;
+            const isExceeded = planned >= slotNum - 0.99 && slotNum > maxExact + 1e-6;
+            const isPlannedSafe = planned >= slotNum - 0.99 && !isExceeded;
+            const isWithinCeiling = slotNum <= Math.floor(maxExact + 1e-6);
+            const isPartialCeiling = !isWithinCeiling && slotNum - 1 < maxExact - 1e-6;
+            const isVcRestrictedSlot = res.vcGoverns && slotNum > maxExact && slotNum <= Math.ceil(anestExact);
+
+            let fill = 1.0;
+            let stateLabel = '';
+            inst.meniscusMat.opacity = 0.0;
+
+            if (isExceeded) {
+              inst.targetY = 1.14;
+              inst.fluidMat.color.setHex(0xdc2626);
+              inst.fluidMat.opacity = 0.86;
+              inst.glassMat.opacity = 0.26;
+              if (inst.ledMat) {
+                inst.ledMat.color.setHex(0xef4444);
+                inst.ledMat.emissive.setHex(0xef4444);
+                inst.ledMat.opacity = 0.95;
+              }
+              stateLabel = 'Excede o limite máximo calculado';
+            } else if (isPlannedSafe) {
+              inst.targetY = 1.04;
+              fill = planned < slotNum ? Math.max(0.08, planned - (slotNum - 1)) : 1.0;
+              inst.fluidMat.color.setHex(0x0d9488);
+              inst.fluidMat.opacity = 0.84;
+              inst.glassMat.opacity = 0.24;
+              if (inst.ledMat) {
+                inst.ledMat.color.setHex(0x14b8a6);
+                inst.ledMat.emissive.setHex(0x14b8a6);
+                inst.ledMat.opacity = 0.92;
+              }
+              stateLabel = 'Planejado (clique em um tubete para ajustar)';
+            } else if (isPartialCeiling) {
+              inst.targetY = 0.80;
+              fill = Math.max(0.08, maxExact - (slotNum - 1));
+              inst.fluidMat.color.setHex(0x2dd4bf);
+              inst.fluidMat.opacity = 0.72;
+              inst.glassMat.opacity = 0.22;
+              inst.meniscusMat.color.setHex(res.vcGoverns ? 0xf59e0b : 0x14b8a6);
+              inst.meniscusMat.opacity = 0.95;
+              if (inst.ledMat) {
+                inst.ledMat.color.setHex(res.vcGoverns ? 0xf59e0b : 0x14b8a6);
+                inst.ledMat.emissive.setHex(res.vcGoverns ? 0xf59e0b : 0x14b8a6);
+                inst.ledMat.opacity = 0.55;
+              }
+              stateLabel = `Fração disponível até o teto (${fmtNum(fill * 100, 0)}% do tubete)`;
+            } else if (isWithinCeiling) {
+              inst.targetY = 0.79;
+              inst.fluidMat.color.setHex(0x58b4ad);
+              inst.fluidMat.opacity = 0.62;
+              inst.glassMat.opacity = 0.20;
+              if (inst.ledMat) inst.ledMat.opacity = 0.0;
+              stateLabel = 'Disponível dentro do limite (clique para planejar)';
+            } else if (isVcRestrictedSlot) {
+              inst.targetY = 0.74;
+              inst.fluidMat.color.setHex(0xd97706);
+              inst.fluidMat.opacity = 0.68;
+              inst.glassMat.opacity = 0.20;
+              if (inst.ledMat) {
+                inst.ledMat.color.setHex(0xf59e0b);
+                inst.ledMat.emissive.setHex(0xf59e0b);
+                inst.ledMat.opacity = 0.65;
+              }
+              stateLabel = 'Bloqueado pelo critério do vasoconstritor';
+            } else {
+              inst.targetY = 0.74;
+              inst.fluidMat.color.setHex(0x52616a);
+              inst.fluidMat.opacity = 0.26;
+              inst.glassMat.opacity = 0.16;
+              if (inst.ledMat) inst.ledMat.opacity = 0.0;
+              stateLabel = 'Acima do limite máximo teórico';
+            }
+
+            inst.targetFill = fill;
+            layoutCartridgeGeometry(inst, lenUnits, fill);
+
+            const vcInfo = res.hasVc
+              ? (res.vcPreset.unit === 'mg'
+                  ? ` · ${fmtNum(res.vcPerCartridge * 1000, 1)} µg ${res.vcPreset.name}`
+                  : ` · ${fmtNum(res.vcPerCartridge, 3)} UI ${res.vcPreset.name}`)
+              : '';
+            inst.meta = {
+              title: `Tubete #${slotNum} · ${fmtNum(s.volumeMl, 1)} mL (${fmtNum(lenMm, 1)} mm)`,
+              meta: `${fmtNum(res.anestPerCartridgeMg, 1)} mg ${res.anestPreset.name}${vcInfo}`,
+              sub: stateLabel
+            };
+          });
+        }
+
+        // Resize handling via ResizeObserver + window resize
+        function handleResize() {
+          const w = host.clientWidth;
+          const h = Math.max(1, host.clientHeight);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+        window.addEventListener('resize', handleResize);
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(handleResize);
+          ro.observe(host);
+        }
+
+        // Animation loop with coordinated entrance
+        let entranceProgress = 0;
+        let lastTime = performance.now();
+
+        function animate(now) {
+          requestAnimationFrame(animate);
+          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+
+          if (entranceProgress < 1) {
+            entranceProgress = Math.min(1, entranceProgress + dt / 0.95);
+            const eased = 1 - Math.pow(1 - entranceProgress, 3);
+            worldGroup.position.y = -0.35 + 0.35 * eased;
+          }
+
+          updateCameraPosition(Math.min(1, dt * 7.5));
+
+          // Smooth cartridge elevations, centered X slots, tray width & threshold divider
+          const lerpFactor = Math.min(1, dt * 9);
+          trayBase.scale.x += (trayScaleTargetX - trayBase.scale.x) * lerpFactor;
+          backRail.scale.x += (trayScaleTargetX - backRail.scale.x) * lerpFactor;
+          frontTrimBar.scale.x += (trayScaleTargetX - frontTrimBar.scale.x) * lerpFactor;
+
+          trayCartridges.forEach((inst) => {
+            if (!inst.root.visible) return;
+            inst.currentX += (inst.targetX - inst.currentX) * lerpFactor;
+            inst.currentY += (inst.targetY - inst.currentY) * lerpFactor;
+            inst.root.position.x = inst.currentX;
+            inst.root.position.y = inst.currentY;
+            if (inst.cradleGroup) {
+              inst.cradleGroup.position.x = inst.currentX;
+            }
+          });
+
+          thresholdMarkerGroup.visible = thresholdVisible;
+          thresholdMarkerGroup.position.x += (thresholdTargetX - thresholdMarkerGroup.position.x) * lerpFactor;
+
+          // Plunger stays coupled directly to the Carpule cartridge stopper
+          plungerGroup.position.z += (carpuleStopperTargetZ - plungerGroup.position.z) * lerpFactor;
+
+          renderer.render(scene, camera);
+        }
+
+        requestAnimationFrame(animate);
+
+        return { updateFromCalc };
+      }
+
+      window.sceneController = initThreeScene();
+      updateAll();
+    })();
+  </script>
+</body>
+</html>
