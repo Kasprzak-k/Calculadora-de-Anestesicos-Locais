@@ -65,6 +65,7 @@
       max-width: 1460px;
       margin: 0 auto;
       padding: 20px 24px 36px;
+      overflow-x: clip;
       opacity: 0;
       transform: translateY(10px);
       animation: appEnter 0.75s var(--ease-out) forwards;
@@ -1097,6 +1098,21 @@
       max-width: 960px;
     }
 
+    .workspace > *,
+    .controls-card,
+    .stage-card,
+    .detail-card,
+    .metric-card,
+    .select-input {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    /* Mobile-only sticky live summary bar (hidden on desktop) */
+    .mobile-sticky-bar {
+      display: none;
+    }
+
     /* Responsive: Tablet & Compact Laptop */
     @media (max-width: 1120px) {
       .workspace {
@@ -1112,39 +1128,300 @@
 
     @media (max-width: 920px) {
       .app-shell {
-        padding: 16px 16px 28px;
+        padding: 14px 14px 28px;
       }
       .workspace {
         grid-template-columns: 1fr;
+        gap: 14px;
       }
       .stage-card {
         order: -1;
-        min-height: 500px;
+        min-height: 460px;
       }
       .math-row {
         grid-template-columns: 1fr;
         gap: 4px;
       }
+      .mobile-sticky-bar {
+        position: sticky;
+        top: 8px;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+        padding: 9px 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--border-strong);
+        box-shadow: 0 8px 24px rgba(15, 23, 26, 0.08);
+      }
+      .mobile-sticky-main {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+      }
+      .mobile-sticky-tubes {
+        font-family: var(--font-mono);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--ink);
+        line-height: 1.2;
+      }
+      .mobile-sticky-tubes.is-limite { color: var(--red); }
+      .mobile-sticky-tubes.is-atencao { color: var(--amber); }
+      .mobile-sticky-sub {
+        font-size: 11.5px;
+        color: var(--ink-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .mobile-sticky-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .mobile-sticky-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--surface-soft);
+        color: var(--ink-secondary);
+      }
+      .mobile-sticky-status .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--teal);
+      }
+      .mobile-sticky-status.is-adequado { border-color: var(--teal-border); color: var(--teal-dark); }
+      .mobile-sticky-status.is-adequado .dot { background: var(--teal); }
+      .mobile-sticky-status.is-atencao { border-color: var(--amber-border); color: var(--amber); }
+      .mobile-sticky-status.is-atencao .dot { background: var(--amber); }
+      .mobile-sticky-status.is-limite { border-color: var(--red-border); color: var(--red); background: #fff6f5; }
+      .mobile-sticky-status.is-limite .dot { background: var(--red); }
+      .mobile-sticky-status.is-insuficiente { color: var(--gray-pill); }
+      .mobile-sticky-status.is-insuficiente .dot { background: var(--gray-pill); }
+      .btn-sticky-3d {
+        appearance: none;
+        background: var(--surface-soft);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 5px 10px;
+        font-family: var(--font-sans);
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--teal-dark);
+        cursor: pointer;
+      }
     }
 
-    @media (max-width: 560px) {
-      .results-grid {
-        grid-template-columns: 1fr;
+    @media (max-width: 768px) {
+      .topbar {
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .brand-title {
+        font-size: 15px;
+      }
+      .brand-sub {
+        font-size: 11.5px;
+      }
+      .topbar-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .session-badge {
+        font-size: 11.5px;
+        padding: 5px 10px;
+      }
+      .btn-ghost {
+        font-size: 12px;
+        padding: 6px 11px;
+      }
+
+      /* Dedicated non-overlapping 3D Stage on phones */
+      .stage-card {
+        min-height: 0;
+        border-radius: 18px;
       }
       .stage-overlay-top {
+        order: 1;
         flex-direction: column;
-        padding: 18px 18px 0;
+        padding: 14px 16px 12px;
+        gap: 10px;
+        background: rgba(255, 255, 255, 0.84);
+        border-bottom: 1px solid var(--border);
+        pointer-events: auto;
+      }
+      .hero-readout {
+        max-width: none;
+        width: 100%;
+      }
+      .hero-eyebrow {
+        font-size: 10.5px;
+      }
+      .hero-number {
+        font-size: clamp(36px, 10vw, 46px);
+      }
+      .hero-unit {
+        font-size: 17px;
+      }
+      .hero-subline {
+        font-size: 13px;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .hero-planned-pill {
+        border-radius: 12px;
+        font-size: 12px;
+        line-height: 1.35;
+        padding: 6px 10px;
       }
       .status-cluster {
-        align-items: flex-start;
+        width: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 6px;
       }
-      .stage-overlay-bottom {
-        flex-direction: column;
-        align-items: stretch;
-        padding: 0 16px 16px;
+      #canvas-host {
+        position: relative;
+        inset: auto;
+        order: 2;
+        width: 100%;
+        height: 280px;
+        touch-action: pan-y;
       }
       .stage-legend {
-        display: none;
+        order: 3;
+        position: static;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        padding: 6px 12px;
+        border-radius: 0;
+        border: none;
+        border-top: 1px solid rgba(223, 229, 232, 0.85);
+        background: rgba(255, 255, 255, 0.78);
+      }
+      .stage-overlay-bottom {
+        order: 4;
+        margin-top: 0;
+        padding: 10px 14px 14px;
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 10px;
+        background: rgba(255, 255, 255, 0.88);
+        border-top: 1px solid var(--border);
+      }
+      .camera-controls {
+        width: 100%;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      .cam-btn {
+        flex: 1;
+        text-align: center;
+        padding: 8px 4px;
+        min-height: 36px;
+        font-size: 12.5px;
+      }
+      .context-guidance {
+        max-width: none;
+        background: var(--surface-soft);
+        padding: 9px 12px;
+        font-size: 12.5px;
+      }
+      .scene-tooltip {
+        max-width: 230px;
+      }
+
+      /* Touch-ergonomic controls (16px prevents iOS Safari auto-zoom) */
+      .controls-card {
+        padding: 16px;
+        border-radius: 18px;
+        gap: 16px;
+      }
+      .num-input,
+      .select-input,
+      .inline-custom-row .num-input,
+      .mini-field .num-input {
+        font-size: 16px;
+        min-height: 44px;
+      }
+      .chip {
+        padding: 8px 11px;
+        font-size: 13px;
+        min-height: 38px;
+      }
+      .step-btn {
+        width: 42px;
+        height: 42px;
+        font-size: 18px;
+      }
+      .input-row {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .input-row .range-slider {
+        flex: 1 1 170px;
+        min-width: 140px;
+        height: 6px;
+      }
+      input[type="range"].range-slider::-webkit-slider-thumb {
+        width: 22px;
+        height: 22px;
+      }
+      input[type="range"].range-slider::-moz-range-thumb {
+        width: 22px;
+        height: 22px;
+      }
+      .inline-custom-row {
+        flex-wrap: wrap;
+      }
+      .config-toggle {
+        min-height: 42px;
+        padding: 9px 12px;
+        font-size: 12.5px;
+      }
+      .results-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .metric-card {
+        padding: 14px 16px;
+      }
+      .metric-value {
+        font-size: 21px;
+      }
+      .detail-card {
+        padding: 16px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .two-col-inputs {
+        grid-template-columns: 1fr;
+      }
+      .stepper {
+        width: 100%;
+      }
+      .stepper .num-wrap {
+        flex: 1;
+        width: auto !important;
       }
     }
   </style>
@@ -1176,6 +1453,20 @@
         <button id="btn-reset-demo" class="btn-ghost" type="button">Restaurar exemplo</button>
       </div>
     </header>
+
+    <div id="mobile-sticky-bar" class="mobile-sticky-bar" aria-live="polite">
+      <div class="mobile-sticky-main">
+        <span id="mobile-sticky-tubes" class="mobile-sticky-tubes">8,3 tubetes (8 int.)</span>
+        <span id="mobile-sticky-sub" class="mobile-sticky-sub">Planejado: 2,0 tub · 72,0 mg</span>
+      </div>
+      <div class="mobile-sticky-right">
+        <span id="mobile-sticky-status" class="mobile-sticky-status is-adequado">
+          <span class="dot"></span>
+          <span id="mobile-sticky-status-text">Adequado</span>
+        </span>
+        <button id="btn-scroll-stage" class="btn-sticky-3d" type="button">↑ 3D</button>
+      </div>
+    </div>
 
     <main class="workspace">
       <!-- Left Control Panel -->
@@ -1984,7 +2275,13 @@
         resTotalDose: document.getElementById('res-total-dose'),
         resTotalDoseSub: document.getElementById('res-total-dose-sub'),
 
-        mathList: document.getElementById('math-list')
+        mathList: document.getElementById('math-list'),
+
+        mobileStickyTubes: document.getElementById('mobile-sticky-tubes'),
+        mobileStickySub: document.getElementById('mobile-sticky-sub'),
+        mobileStickyStatus: document.getElementById('mobile-sticky-status'),
+        mobileStickyStatusText: document.getElementById('mobile-sticky-status-text'),
+        btnScrollStage: document.getElementById('btn-scroll-stage')
       };
 
       function getCartridgeLengthMm(volumeMl) {
@@ -2104,11 +2401,17 @@
         const res = calculateClinicalDose(state);
         latestCalc = res;
 
-        // Status Pill
+        // Status Pill & Mobile Sticky Bar status
         el.statusPill.className = `status-pill is-${res.status}`;
         el.statusText.textContent = res.statusLabel;
         el.criterionTag.textContent = res.criterionText;
         el.contextGuidance.textContent = res.guidanceText;
+
+        el.mobileStickyStatus.className = `mobile-sticky-status is-${res.status}`;
+        el.mobileStickyStatusText.textContent = res.statusLabel;
+        el.mobileStickyTubes.classList.remove('is-limite', 'is-atencao');
+        if (res.status === 'limite') el.mobileStickyTubes.classList.add('is-limite');
+        else if (res.status === 'atencao') el.mobileStickyTubes.classList.add('is-atencao');
 
         // Hero Overlay & Cards
         el.heroNumberClass = res.status;
@@ -2137,6 +2440,8 @@
           el.heroInteiros.textContent = 'Dados incompletos';
           el.heroMgCap.textContent = 'Aguardando preenchimento';
           el.heroPlannedText.textContent = `Planejado: ${fmtNum(res.planned, 1)} tubetes · cálculo suspenso`;
+          el.mobileStickyTubes.textContent = 'Dados insuficientes';
+          el.mobileStickySub.textContent = 'Complete os parâmetros clínicos';
 
           el.resDmr.textContent = '—';
           el.resDmrSub.textContent = 'Preencha peso e parâmetros de referência.';
@@ -2170,11 +2475,13 @@
           ? (res.vcPreset.unit === 'mg' ? `${fmtNum(res.vcPerCartridge * 1000, 1)} µg/tubete` : `${fmtNum(res.vcPerCartridge, 3)} UI/tubete`)
           : 'Sem vasoconstritor';
 
-        // Hero Overlay
+        // Hero Overlay & Mobile Sticky Bar
         el.heroTubetes.textContent = fmtNum(res.maxTubesFloor1, 1);
         el.heroInteiros.textContent = `${res.maxTubesInt} ${res.maxTubesInt === 1 ? 'tubete inteiro' : 'tubetes inteiros'}`;
         el.heroMgCap.textContent = `${fmtNum(res.maxIntAnestMg, 1)} mg no teto inteiro`;
         el.heroPlannedText.textContent = `Planejado: ${fmtNum(res.planned, 1)} tubetes · ${fmtNum(res.plannedAnestMg, 1)} mg · ${fmtNum(res.plannedPctOfLimit, 0)}% do limite`;
+        el.mobileStickyTubes.textContent = `${fmtNum(res.maxTubesFloor1, 1)} tubetes (${res.maxTubesInt} int.)`;
+        el.mobileStickySub.textContent = `Planejado: ${fmtNum(res.planned, 1)} tub · ${fmtNum(res.plannedAnestMg, 1)} mg (${fmtNum(res.plannedPctOfLimit, 0)}%)`;
 
         // 4 Separate Cards
         el.resDmr.textContent = `${fmtNum(res.dmrEffectiveMg, 1)} mg`;
@@ -2290,6 +2597,11 @@
       el.btnResetDemo.addEventListener('click', () => {
         state = createInitialState();
         updateAll();
+      });
+
+      el.btnScrollStage.addEventListener('click', () => {
+        const stage = document.querySelector('.stage-card');
+        if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
 
       el.inputWeight.addEventListener('input', (e) => {
@@ -2570,22 +2882,45 @@
 
         const camera = new THREE.PerspectiveCamera(34, host.clientWidth / Math.max(1, host.clientHeight), 0.2, 200);
 
-        // Camera orbit & preset interpolation state (framed cleanly below top-left hero text)
+        // Camera orbit & preset interpolation state (desktop clears top-left overlay; mobile centers cleanly in 280px canvas)
         const CAM_PRESETS = {
-          geral: { theta: 0.34, phi: 0.94, radius: 20.5, target: new THREE.Vector3(0.0, 1.35, -0.45) },
-          tubete: { theta: 0.14, phi: 1.02, radius: 13.5, target: new THREE.Vector3(0.0, 0.85, 1.35) },
-          carpule: { theta: -0.52, phi: 0.88, radius: 15.0, target: new THREE.Vector3(0.0, 1.55, -3.7) }
+          geral: { theta: 0.34, phi: 0.94, radius: 20.5, target: new THREE.Vector3(0.0, 1.35, -0.45), mobileTargetY: 0.55 },
+          tubete: { theta: 0.14, phi: 1.02, radius: 13.5, target: new THREE.Vector3(0.0, 0.85, 1.35), mobileTargetY: 0.55 },
+          carpule: { theta: -0.52, phi: 0.88, radius: 15.0, target: new THREE.Vector3(0.0, 1.55, -3.7), mobileTargetY: 1.25 }
         };
+
+        let activePresetKey = 'geral';
+
+        function isCompactStage() {
+          return window.innerWidth <= 768;
+        }
+
+        function getAdaptiveRadius(baseRadius) {
+          const aspect = host.clientWidth / Math.max(1, host.clientHeight);
+          if (aspect < 1.35) {
+            return baseRadius * Math.min(1.55, 1.35 / Math.max(0.70, aspect));
+          }
+          return baseRadius;
+        }
+
+        function getPresetTarget(preset) {
+          const t = preset.target.clone();
+          if (isCompactStage()) t.y = preset.mobileTargetY;
+          return t;
+        }
+
+        const initialTarget = getPresetTarget(CAM_PRESETS.geral);
+        const initialGoalRadius = getAdaptiveRadius(CAM_PRESETS.geral.radius);
 
         const camState = {
           theta: 0.64,
           phi: 0.84,
-          radius: 24.5,
-          target: new THREE.Vector3(0.0, 1.35, -0.45),
+          radius: initialGoalRadius + 4.0,
+          target: initialTarget.clone(),
           goalTheta: CAM_PRESETS.geral.theta,
           goalPhi: CAM_PRESETS.geral.phi,
-          goalRadius: CAM_PRESETS.geral.radius,
-          goalTarget: CAM_PRESETS.geral.target.clone(),
+          goalRadius: initialGoalRadius,
+          goalTarget: initialTarget.clone(),
           isDragging: false,
           lastX: 0,
           lastY: 0,
@@ -3302,14 +3637,17 @@
         });
 
         // =====================================================================
-        // D. INTERACTIONS: ORBIT, CAMERA PRESETS, RAYCASTER HOVER & CLICK
+        // D. INTERACTIONS: ORBIT, TOUCH-SAFE GESTURES, PINCH ZOOM & TOOLTIPS
         // =====================================================================
+        const stageCard = host.parentElement;
         const raycaster = new THREE.Raycaster();
         const pointer = new THREE.Vector2(-99, -99);
         let hoveredHit = null;
+        let tooltipAutoHideTimer = null;
 
-        function updateTooltip(clientX, clientY) {
+        function updateTooltip(clientX, clientY, autoHide = false) {
           const rect = host.getBoundingClientRect();
+          const stageRect = stageCard.getBoundingClientRect();
           pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
           pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
 
@@ -3333,10 +3671,22 @@
                 ? `${latestCalc.anestPreset.name} ${fmtNum(state.concPct, 1)}% · ${fmtNum(latestCalc.anestPerCartridgeMg, 1)} mg/tubete`
                 : 'Parâmetros clínicos incompletos';
             }
-            tooltip.style.left = `${clientX - rect.left}px`;
-            tooltip.style.top = `${clientY - rect.top}px`;
+            const rawLeft = clientX - stageRect.left;
+            const rawTop = clientY - stageRect.top;
+            const padX = Math.min(132, stageRect.width * 0.44);
+            const clampedLeft = Math.max(padX, Math.min(stageRect.width - padX, rawLeft));
+            const clampedTop = Math.max(76, rawTop);
+            tooltip.style.left = `${clampedLeft}px`;
+            tooltip.style.top = `${clampedTop}px`;
             tooltip.classList.add('is-visible');
             host.style.cursor = ud.type === 'cartridge' ? 'pointer' : 'grab';
+
+            if (tooltipAutoHideTimer) clearTimeout(tooltipAutoHideTimer);
+            if (autoHide) {
+              tooltipAutoHideTimer = setTimeout(() => {
+                tooltip.classList.remove('is-visible');
+              }, 2400);
+            }
           } else {
             hoveredHit = null;
             tooltip.classList.remove('is-visible');
@@ -3344,7 +3694,32 @@
           }
         }
 
+        // Touch tracking for non-blocking vertical page scroll + horizontal 3D orbit + 2-finger pinch zoom
+        const touchPointers = new Map();
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchGestureMode = null; // null | 'orbit' | 'scroll' | 'pinch'
+        let lastPinchDist = 0;
+
         host.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'touch') {
+            touchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (touchPointers.size === 1) {
+              touchStartX = e.clientX;
+              touchStartY = e.clientY;
+              camState.lastX = e.clientX;
+              camState.lastY = e.clientY;
+              camState.dragMoved = false;
+              touchGestureMode = null;
+            } else if (touchPointers.size === 2) {
+              touchGestureMode = 'pinch';
+              const pts = [...touchPointers.values()];
+              lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+              tooltip.classList.remove('is-visible');
+            }
+            return;
+          }
+
           camState.isDragging = true;
           camState.lastX = e.clientX;
           camState.lastY = e.clientY;
@@ -3353,6 +3728,39 @@
         });
 
         host.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') {
+            if (!touchPointers.has(e.pointerId)) return;
+            touchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (touchPointers.size === 2) {
+              const pts = [...touchPointers.values()];
+              const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+              if (lastPinchDist > 0) {
+                const delta = lastPinchDist - dist;
+                camState.goalRadius = Math.max(9.5, Math.min(36, camState.goalRadius + delta * 0.045));
+              }
+              lastPinchDist = dist;
+              camState.dragMoved = true;
+              return;
+            }
+
+            const totalDx = e.clientX - touchStartX;
+            const totalDy = e.clientY - touchStartY;
+            if (!touchGestureMode && (Math.abs(totalDx) > 6 || Math.abs(totalDy) > 6)) {
+              touchGestureMode = Math.abs(totalDx) > Math.abs(totalDy) ? 'orbit' : 'scroll';
+            }
+
+            if (touchGestureMode === 'orbit') {
+              const dx = e.clientX - camState.lastX;
+              camState.dragMoved = true;
+              camState.goalTheta -= dx * 0.0085;
+              tooltip.classList.remove('is-visible');
+            }
+            camState.lastX = e.clientX;
+            camState.lastY = e.clientY;
+            return;
+          }
+
           if (camState.isDragging) {
             const dx = e.clientX - camState.lastX;
             const dy = e.clientY - camState.lastY;
@@ -3365,11 +3773,32 @@
             camState.goalPhi = Math.max(0.32, Math.min(1.42, camState.goalPhi - dy * 0.006));
             tooltip.classList.remove('is-visible');
           } else {
-            updateTooltip(e.clientX, e.clientY);
+            updateTooltip(e.clientX, e.clientY, false);
           }
         });
 
+        function handleTouchEnd(e) {
+          const wasSingleTap = touchPointers.size === 1 && !camState.dragMoved && touchGestureMode !== 'scroll';
+          touchPointers.delete(e.pointerId);
+          if (touchPointers.size < 2) lastPinchDist = 0;
+          if (touchPointers.size === 0) touchGestureMode = null;
+
+          if (wasSingleTap) {
+            updateTooltip(e.clientX, e.clientY, true);
+            if (hoveredHit && hoveredHit.userData.type === 'cartridge') {
+              const idx = hoveredHit.userData.instance.index;
+              markEdited();
+              state.plannedCartridges = idx + 1;
+              updateAll();
+            }
+          }
+        }
+
         host.addEventListener('pointerup', (e) => {
+          if (e.pointerType === 'touch') {
+            handleTouchEnd(e);
+            return;
+          }
           if (!camState.dragMoved && hoveredHit && hoveredHit.userData.type === 'cartridge') {
             const idx = hoveredHit.userData.instance.index;
             markEdited();
@@ -3378,6 +3807,15 @@
           }
           camState.isDragging = false;
           try { host.releasePointerCapture(e.pointerId); } catch (_) {}
+        });
+
+        host.addEventListener('pointercancel', (e) => {
+          if (e.pointerType === 'touch') {
+            touchPointers.delete(e.pointerId);
+            if (touchPointers.size === 0) touchGestureMode = null;
+            lastPinchDist = 0;
+          }
+          camState.isDragging = false;
         });
 
         host.addEventListener('pointerleave', () => {
@@ -3389,16 +3827,18 @@
           camState.goalRadius = Math.max(8.5, Math.min(34, camState.goalRadius + e.deltaY * 0.014));
         }, { passive: false });
 
-        // Camera preset buttons
+        // Camera preset buttons (with adaptive mobile framing)
         document.querySelectorAll('.cam-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             const key = btn.dataset.cam;
-            const preset = key === 'reset' ? CAM_PRESETS.geral : CAM_PRESETS[key];
+            const resolvedKey = key === 'reset' ? 'geral' : key;
+            const preset = CAM_PRESETS[resolvedKey];
             if (!preset) return;
+            activePresetKey = resolvedKey;
             camState.goalTheta = preset.theta;
             camState.goalPhi = preset.phi;
-            camState.goalRadius = preset.radius;
-            camState.goalTarget.copy(preset.target);
+            camState.goalRadius = getAdaptiveRadius(preset.radius);
+            camState.goalTarget.copy(getPresetTarget(preset));
             document.querySelectorAll('.cam-btn').forEach((b) => b.classList.remove('is-active'));
             const activeBtn = key === 'reset' ? document.querySelector('.cam-btn[data-cam="geral"]') : btn;
             if (activeBtn) activeBtn.classList.add('is-active');
@@ -3578,13 +4018,16 @@
           });
         }
 
-        // Resize handling via ResizeObserver + window resize
+        // Resize handling via ResizeObserver + window resize (keeps mobile/desktop framing balanced)
         function handleResize() {
           const w = host.clientWidth;
           const h = Math.max(1, host.clientHeight);
           camera.aspect = w / h;
           camera.updateProjectionMatrix();
           renderer.setSize(w, h);
+          const preset = CAM_PRESETS[activePresetKey] || CAM_PRESETS.geral;
+          camState.goalRadius = getAdaptiveRadius(preset.radius);
+          camState.goalTarget.copy(getPresetTarget(preset));
         }
         window.addEventListener('resize', handleResize);
         if (typeof ResizeObserver !== 'undefined') {
